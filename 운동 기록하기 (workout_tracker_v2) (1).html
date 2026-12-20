@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>운동 기록하기 (workout_tracker_v2)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-main: #080d1a;
+      --bg-card: #11182c;
+      --bg-card-inner: #18223d;
+      --border-line: #26355b;
+      --accent-blue: #3b82f6;
+      --accent-teal: #14b8a6;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-main);
+      color: #f1f5f9;
+      padding-bottom: 148px;
+      overflow-x: hidden;
+    }
+
+    input[type="date"] {
+      color-scheme: dark;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .card-surface {
+      background: var(--bg-card);
+      border: 1px solid var(--border-line);
+    }
+
+    .inner-surface {
+      background: var(--bg-card-inner);
+      border: 1px solid var(--border-line);
+    }
+
+    .input-field {
+      background: #090f1f;
+      border: 1px solid var(--border-line);
+      color: #f8fafc;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input-field:focus {
+      outline: none;
+      border-color: #60a5fa;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-500/30">
+  <!-- 상단 헤더: 앱 타이틀 및 날짜 선택기 -->
+  <header class="sticky top-0 z-30 bg-[#080d1a]/95 backdrop-blur-md border-b border-[#26355b]">
+    <div class="max-w-2xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div>
+        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white leading-tight">운동 기록하기</h1>
+        <p class="text-[11px] text-slate-400">웨이트 · 유산소 · 인바디 트래커</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <input
+          type="date"
+          id="dateInput"
+          value="2026-12-20"
+          aria-label="운동 날짜 선택"
+          class="bg-[#11182c] border border-[#2c3e6b] text-slate-100 text-sm font-semibold rounded-xl px-3 py-2 focus:outline-none focus:border-blue-400"
+        />
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 컨테이너 -->
+  <main class="max-w-2xl mx-auto px-4 pt-4">
+    <!-- 알림 배너 (alert 대체용) -->
+    <div
+      id="toastBanner"
+      role="status"
+      class="hidden mb-4 px-4 py-3 rounded-xl border border-blue-400/40 bg-blue-500/15 text-blue-100 text-sm font-medium flex items-center justify-between gap-2"
+    >
+      <span id="toastMessage"></span>
+      <button type="button" id="toastCloseBtn" class="text-xs text-blue-300 hover:text-white px-2 py-1">닫기</button>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 1. 운동 기록하기 탭                                         -->
+    <!-- ========================================================= -->
+    <section id="tab-record" class="space-y-4">
+      <!-- 상단 부위 & 유산소 빠른 전환 바 -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="splitQuickBar">
+        <button
+          type="button"
+          data-bar-split="가슴 / 삼두"
+          class="bar-split-btn shrink-0 px-4 py-2.5 rounded-full text-sm font-bold border border-[#2b3c66] bg-[#141d35] text-slate-200 transition active:scale-95"
+        >
+          가슴 / 삼두
+        </button>
+        <button
+          type="button"
+          data-bar-split="등 / 이두"
+          class="bar-split-btn shrink-0 px-4 py-2.5 rounded-full text-sm font-bold border border-[#2b3c66] bg-[#141d35] text-slate-200 transition active:scale-95"
+        >
+          등 / 이두
+        </button>
+        <button
+          type="button"
+          data-bar-split="하체 / 어깨"
+          class="bar-split-btn shrink-0 px-4 py-2.5 rounded-full text-sm font-bold border border-[#2b3c66] bg-[#141d35] text-slate-200 transition active:scale-95"
+        >
+          하체 / 어깨
+        </button>
+        <button
+          type="button"
+          id="barCardioBtn"
+          class="shrink-0 px-4 py-2.5 rounded-full text-sm font-bold border border-teal-500/50 bg-teal-500/15 text-teal-200 hover:bg-teal-500/25 transition active:scale-95 flex items-center gap-1.5"
+        >
+          <span>🏃</span>
+          <span>+ 유산소 추가</span>
+        </button>
+      </div>
+
+      <!-- 부위 카드 선택 화면 (초기 진입 시 또는 부위 목록 보기 시) -->
+      <div id="splitOverviewCard" class="card-surface rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white">오늘의 운동 부위 선택</h2>
+            <p class="text-xs text-slate-400 mt-0.5">부위를 눌러 웨이트 또는 유산소를 바로 기록하세요.</p>
+          </div>
+          <span id="overviewTodayBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">
+            오늘 0세트
+          </span>
+        </div>
+        <div id="splitCardGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <!-- 운동 입력 패널 (웨이트 / 유산소 통합) -->
+      <div id="workoutInputCard" class="hidden card-surface rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#243256]">
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              id="backToSplitOverviewBtn"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#18223d] border border-[#2b3c66] text-slate-300 hover:text-white"
+            >
+              ← 부위 목록
+            </button>
+            <h2 id="activeSplitHeading" class="text-base sm:text-lg font-extrabold text-white">가슴 / 삼두</h2>
+          </div>
+          <span id="activeSplitSummary" class="text-xs text-slate-400 font-medium">오늘 0세트</span>
+        </div>
+
+        <!-- 부위 내부 모드 전환 탭: 웨이트 기록 vs + 유산소 추가 -->
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#090f1f] border border-[#243256] mb-4">
+          <button
+            type="button"
+            id="innerStrengthTabBtn"
+            class="py-2.5 px-3 rounded-lg text-sm font-bold bg-blue-600 text-white transition"
+          >
+            💪 웨이트 기록
+          </button>
+          <button
+            type="button"
+            id="innerCardioTabBtn"
+            class="py-2.5 px-3 rounded-lg text-sm font-bold text-slate-300 hover:text-white transition"
+          >
+            🏃 + 유산소 추가
+          </button>
+        </div>
+
+        <!-- [A] 웨이트 입력 폼 -->
+        <div id="strengthFormSection" class="space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-400">종목 선택 (프리셋)</span>
+              <span class="text-[11px] text-slate-500">누르면 이전 무게 자동 채움</span>
+            </div>
+            <div id="strengthPresetChips" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div>
+            <label for="strengthNameInput" class="block text-xs font-semibold text-slate-400 mb-1.5">운동 이름 (직접 입력 가능)</label>
+            <input
+              type="text"
+              id="strengthNameInput"
+              placeholder="예: 벤치프레스"
+              class="input-field w-full rounded-xl px-3.5 py-3 text-base font-medium"
+            />
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <!-- 무게 -->
+            <div>
+              <label for="weightInput" class="block text-xs font-semibold text-slate-400 mb-1.5">무게 (kg)</label>
+              <input
+                type="number"
+                id="weightInput"
+                inputmode="decimal"
+                step="0.5"
+                min="0"
+                value="40"
+                class="input-field w-full rounded-xl px-3 py-2.5 text-base font-bold text-center"
+              />
+              <div class="grid grid-cols-3 gap-1 mt-1.5">
+                <button type="button" data-step-target="weightInput" data-step-delta="-5" class="step-adjust-btn py-1.5 rounded-lg bg-[#18223d] border border-[#2a3b64] text-xs font-bold text-slate-200 active:scale-95">-5</button>
+                <button type="button" data-step-target="weightInput" data-step-delta="5" class="step-adjust-btn py-1.5 rounded-lg bg-[#18223d] border border-[#2a3b64] text-xs font-bold text-slate-200 active:scale-95">+5</button>
+                <button type="button" data-step-target="weightInput" data-step-delta="10" class="step-adjust-btn py-1.5 rounded-lg bg-[#18223d] border border-[#2a3b64] text-xs font-bold text-slate-200 active:scale-95">+10</button>
+              </div>
+            </div>
+
+            <!-- 횟수 -->
+            <div>
+              <label for="repsInput" class="block text-xs font-semibold text-slate-400 mb-1.5">횟수 (회)</label>
+              <input
+                type="number"
+                id="repsInput"
+                inputmode="numeric"
+                min="1"
+                value="10"
+                class="input-field w-full rounded-xl px-3 py-2.5 text-base font-bold text-center"
+              />
+              <div class="grid grid-cols-3 gap-1 mt-1.5">
+                <button type="button" data-step-target="repsInput" data-step-delta="-1" class="step-adjust-btn py-1.5 rounded-lg bg-[#18223d] border border-[#2a3b64] text-xs font-bold text-slate-200 active:scale-95">-1</button>
+                <button type="button" data-step-target="repsInput" data-step-delta="1" class="step-adjust-btn py-1.5 rounded-lg bg-[#18223d] border border-[#2a3b64] text-xs font-bold text-slate-200 active:scale-95">+1</button>
+                <button type="button" data-step-target="repsInput" data-step-delta="5" class="step-adjust-btn py-1.5 rounded-lg bg-[#18223d] border border-[#2a3b64] text-xs font-bold text-slate-200 active:scale-95">+5</button>
+              </div>
+            </div>
+
+            <!-- 세트 -->
+            <div>
+              <label for="setsInput" class="block text-xs font-semibold text-slate-400 mb-1.5">세트 (세트)</label>
+              <input
+                type="number"
+                id="setsInput"
+                inputmode="numeric"
+                min="1"
+                value="4"
+                class="input-field w-full rounded-xl px-3 py-2.5 text-base font-bold text-center"
+              />
+              <div class="grid grid-cols-3 gap-1 mt-1.5">
+                <button type="button" data-step-target="setsInput" data-step-delta="-1" class="step-adjust-btn py-1.5 rounded-lg bg-[#18223d] border border-[#2a3b64] text-xs font-bold text-slate-200 active:scale-95">-1</button>
+                <button type="button" data-step-target="setsInput" data-step-delta="1" class="step-adjust-btn py-1.5 rounded-lg bg-[#18223d] border border-[#2a3b64] text-xs font-bold text-slate-200 active:scale-95">+1</button>
+                <button type="button" data-step-target="setsInput" data-step-delta="2" class="step-adjust-btn py-1.5 rounded-lg bg-[#18223d] border border-[#2a3b64] text-xs font-bold text-slate-200 active:scale-95">+2</button>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            id="saveStrengthBtn"
+            class="w-full py-3.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-blue-600/25 transition"
+          >
+            ✓ 웨이트 기록 저장
+          </button>
+        </div>
+
+        <!-- [B] 유산소 입력 폼 (무게/횟수/세트 제외) -->
+        <div id="cardioFormSection" class="hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">👟</span>
+              <h3 class="text-base font-bold text-white">유산소 운동 기록</h3>
+            </div>
+            <span id="cardioSplitBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/30 font-semibold">
+              유산소 단독
+            </span>
+          </div>
+
+          <div>
+            <span class="block text-xs font-semibold text-slate-400 mb-2">종목 선택</span>
+            <div id="cardioPresetChips" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div id="cardioCustomNameWrap">
+            <label for="cardioNameInput" class="block text-xs font-semibold text-slate-400 mb-1.5">
+              유산소 종목명 <span class="text-rose-400">*필수</span>
+            </label>
+            <input
+              type="text"
+              id="cardioNameInput"
+              value="런닝머신"
+              placeholder="예: 런닝머신, 로잉머신, 야외 러닝"
+              class="input-field w-full rounded-xl px-3.5 py-3 text-base font-medium"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="cardioMinutesInput" class="block text-xs font-semibold text-slate-400 mb-1.5">
+                운동 시간 (분) <span class="text-rose-400">*필수</span>
+              </label>
+              <div class="relative">
+                <input
+                  type="number"
+                  id="cardioMinutesInput"
+                  inputmode="numeric"
+                  min="1"
+                  value="30"
+                  placeholder="30"
+                  class="input-field w-full rounded-xl pl-3.5 pr-12 py-3 text-base font-bold"
+                />
+                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">min</span>
+              </div>
+              <div class="grid grid-cols-3 gap-1 mt-1.5">
+                <button type="button" data-step-target="cardioMinutesInput" data-step-delta="-5" class="step-adjust-btn py-1.5 rounded-lg bg-[#18223d] border border-[#2a3b64] text-xs font-bold text-slate-200 active:scale-95">-5분</button>
+                <button type="button" data-step-target="cardioMinutesInput" data-step-delta="5" class="step-adjust-btn py-1.5 rounded-lg bg-[#18223d] border border-[#2a3b64] text-xs font-bold text-slate-200 active:scale-95">+5분</button>
+                <button type="button" data-step-target="cardioMinutesInput" data-step-delta="10" class="step-adjust-btn py-1.5 rounded-lg bg-[#18223d] border border-[#2a3b64] text-xs font-bold text-slate-200 active:scale-95">+10분</button>
+              </div>
+            </div>
+
+            <div>
+              <label for="cardioDistanceInput" class="block text-xs font-semibold text-slate-400 mb-1.5">
+                운동 거리 (km) <span class="text-slate-500">*선택</span>
+              </label>
+              <div class="relative">
+                <input
+                  type="number"
+                  id="cardioDistanceInput"
+                  inputmode="decimal"
+                  step="0.1"
+                  min="0"
+                  placeholder="예: 4.2"
+                  class="input-field w-full rounded-xl pl-3.5 pr-11 py-3 text-base font-bold"
+                />
+                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">km</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label for="cardioIntensityInput" class="block text-xs font-semibold text-slate-400 mb-1.5">
+              속도 / 강도 <span class="text-slate-500">*선택</span>
+            </label>
+            <input
+              type="text"
+              id="cardioIntensityInput"
+              placeholder="예: 속도 6.5 · 경사 10 또는 레벨 8"
+              class="input-field w-full rounded-xl px-3.5 py-3 text-sm font-medium"
+            />
+          </div>
+
+          <button
+            type="button"
+            id="saveCardioBtn"
+            class="w-full py-3.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-500 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-teal-600/25 transition"
+          >
+            ✓ 유산소 기록 저장
+          </button>
+        </div>
+      </div>
+
+      <!-- 오늘의 완료된 운동 목록 (웨이트 + 유산소 통합 표시) -->
+      <div class="card-surface rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-white">오늘의 완료된 운동</h3>
+          <span id="todayCompletedSummary" class="text-xs font-semibold text-slate-400">0건</span>
+        </div>
+        <div id="todayCompletedList" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 2. 운동 기록보기 탭                                         -->
+    <!-- ========================================================= -->
+    <section id="tab-history" class="hidden space-y-4">
+      <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white">운동 기록보기 & 성장 추이</h2>
+            <p class="text-xs text-slate-400 mt-0.5">종목을 선택하면 무게(kg) 또는 유산소 시간(분) 그래프가 표시됩니다.</p>
+          </div>
+          <span id="historyStatsBadge" class="text-xs font-semibold text-blue-300 bg-blue-500/15 border border-blue-500/30 px-2.5 py-1 rounded-full">
+            총 0건
+          </span>
+        </div>
+
+        <!-- 종목/유산소 선택 드롭다운 & 부위 필터 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="historySplitSelect" class="block text-xs font-semibold text-slate-400 mb-1">분할 / 유형 필터</label>
+            <select id="historySplitSelect" class="input-field w-full rounded-xl px-3 py-2.5 text-sm font-semibold">
+              <option value="ALL">전체 보기 (웨이트 + 유산소)</option>
+              <option value="가슴 / 삼두">가슴 / 삼두</option>
+              <option value="등 / 이두">등 / 이두</option>
+              <option value="하체 / 어깨">하체 / 어깨</option>
+              <option value="CARDIO_ONLY">유산소만 보기</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="historyExerciseSelect" class="block text-xs font-semibold text-slate-400 mb-1">종목 선택 (그래프 보기)</label>
+            <select id="historyExerciseSelect" class="input-field w-full rounded-xl px-3 py-2.5 text-sm font-semibold">
+              <option value="">전체 종목 (날짜순 목록)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- SVG 추이 차트 카드 -->
+        <div id="progressionChartCard" class="hidden inner-surface rounded-xl p-3.5">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div>
+              <h3 id="chartTitle" class="text-sm font-bold text-white">종목 추이</h3>
+              <p id="chartSubtitle" class="text-xs text-slate-400"></p>
+            </div>
+            <button
+              type="button"
+              id="resetChartSelectBtn"
+              class="text-xs px-2.5 py-1 rounded-lg bg-[#11182c] border border-[#2c3e6b] text-slate-300 hover:text-white"
+            >
+              선택 해제
+            </button>
+          </div>
+          <svg id="progressionSvg" viewBox="0 0 380 185" class="w-full h-auto block"></svg>
+        </div>
+
+        <!-- 시간순 기록 리스트 -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-slate-400">상세 기록 (최신순)</span>
+            <span id="filteredCountText" class="text-xs text-slate-500">0건</span>
+          </div>
+          <div id="historyLogList" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 3. 인바디 탭                                                -->
+    <!-- ========================================================= -->
+    <section id="tab-inbody" class="hidden space-y-4">
+      <!-- 인바디 입력 & 사진 OCR 카드 -->
+      <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white">인바디 기록 & 사진 자동 인식</h2>
+            <p class="text-xs text-slate-400 mt-0.5">결과지 사진을 올리거나 수치를 직접 입력해 저장하세요.</p>
+          </div>
+          <span id="inbodyDateTag" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#18223d] border border-[#2b3c66] text-slate-300">
+            2026-12-20
+          </span>
+        </div>
+
+        <!-- 사진 업로드 -->
+        <div class="space-y-2.5">
+          <label
+            for="inbodyPhotoInput"
+            class="flex flex-col items-center justify-center w-full py-4 px-4 rounded-xl border border-dashed border-[#34497a] bg-[#0a1021] hover:border-blue-400 cursor-pointer transition text-center"
+          >
+            <span class="text-sm font-bold text-blue-300">📷 인바디 결과지 사진 선택 / 촬영</span>
+            <span class="text-xs text-slate-400 mt-1">JPG, PNG, WEBP 지원</span>
+          </label>
+          <input type="file" id="inbodyPhotoInput" accept="image/*" class="hidden" />
+
+          <div id="inbodyPhotoPreviewWrap" class="hidden space-y-2.5">
+            <img
+              id="inbodyPhotoPreview"
+              alt="인바디 결과지 미리보기"
+              class="w-full max-h-64 object-contain rounded-xl bg-[#060a14] border border-[#26355b]"
+            />
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                id="runGeminiOcrBtn"
+                class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold transition active:scale-95"
+              >
+                ✨ 사진 자동 인식 (Gemini)
+              </button>
+              <button
+                type="button"
+                id="clearInbodyPhotoBtn"
+                class="py-2.5 px-3 rounded-xl bg-[#18223d] border border-[#2c3e6b] text-slate-300 hover:text-white text-sm font-semibold transition"
+              >
+                사진 지우기
+              </button>
+            </div>
+          </div>
+
+          <p id="inbodyOcrStatus" class="text-xs text-blue-300 min-h-[18px]"></p>
+          <details id="inbodyDebugDetails" class="hidden">
+            <summary class="text-xs text-slate-400 cursor-pointer">응답 디버그 로그 보기</summary>
+            <pre id="inbodyDebugPre" class="mt-1.5 p-2.5 rounded-lg bg-[#070b16] border border-[#243256] text-[11px] text-slate-300 whitespace-pre-wrap break-all max-h-40 overflow-auto"></pre>
+          </details>
+        </div>
+
+        <!-- 4대 핵심 수치 수동/자동 입력 -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inbodyWeightInput" class="block text-xs font-semibold text-slate-400 mb-1">체중 (kg)</label>
+            <input type="number" id="inbodyWeightInput" inputmode="decimal" step="0.1" placeholder="예: 72.4" class="input-field w-full rounded-xl px-3.5 py-2.5 text-base font-bold" />
+          </div>
+          <div>
+            <label for="inbodyMuscleInput" class="block text-xs font-semibold text-slate-400 mb-1">골격근량 (kg)</label>
+            <input type="number" id="inbodyMuscleInput" inputmode="decimal" step="0.1" placeholder="예: 34.2" class="input-field w-full rounded-xl px-3.5 py-2.5 text-base font-bold" />
+          </div>
+          <div>
+            <label for="inbodyFatMassInput" class="block text-xs font-semibold text-slate-400 mb-1">체지방량 (kg)</label>
+            <input type="number" id="inbodyFatMassInput" inputmode="decimal" step="0.1" placeholder="예: 13.8" class="input-field w-full rounded-xl px-3.5 py-2.5 text-base font-bold" />
+          </div>
+          <div>
+            <label for="inbodyFatPctInput" class="block text-xs font-semibold text-slate-400 mb-1">체지방률 (%)</label>
+            <input type="number" id="inbodyFatPctInput" inputmode="decimal" step="0.1" placeholder="예: 19.1" class="input-field w-full rounded-xl px-3.5 py-2.5 text-base font-bold" />
+          </div>
+        </div>
+
+        <button
+          type="button"
+          id="saveInbodyRecordBtn"
+          class="w-full py-3.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-blue-600/25 transition"
+        >
+          인바디 기록 저장
+        </button>
+      </div>
+
+      <!-- 직전 측정 대비 증감 요약 카드 -->
+      <div class="card-surface rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-white">최근 측정 & 직전 대비 변화</h3>
+          <span id="inbodyTotalCount" class="text-xs text-slate-400">총 0건</span>
+        </div>
+        <div id="inbodyDiffGrid" class="grid grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <!-- 인바디 누적 기록 목록 -->
+      <div class="card-surface rounded-2xl p-4 sm:p-5">
+        <h3 class="text-base font-bold text-white mb-2.5">인바디 기록 내역</h3>
+        <div id="inbodyHistoryList" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 4. 운동 설정하기 탭                                         -->
+    <!-- ========================================================= -->
+    <section id="tab-settings" class="hidden space-y-4">
+      <!-- Gemini API 키 설정 -->
+      <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-3">
+        <div>
+          <h2 class="text-base font-bold text-white">Gemini API 키 설정</h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            인바디 사진 자동 인식에 사용되며 기기 브라우저(<code class="text-blue-300">localStorage</code>)에만 저장됩니다.
+          </p>
+        </div>
+        <div class="flex gap-2">
+          <input
+            type="password"
+            id="geminiApiKeyInput"
+            placeholder="AQ... 또는 AIza..."
+            class="input-field flex-1 rounded-xl px-3.5 py-2.5 text-sm"
+          />
+          <button
+            type="button"
+            id="saveGeminiKeyBtn"
+            class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shrink-0"
+          >
+            저장
+          </button>
+          <button
+            type="button"
+            id="clearGeminiKeyBtn"
+            class="px-3 py-2.5 rounded-xl bg-[#18223d] border border-[#2c3e6b] text-slate-300 hover:text-white text-sm font-semibold shrink-0"
+          >
+            삭제
+          </button>
+        </div>
+        <p id="geminiKeyStatusText" class="text-xs text-blue-300 min-h-[16px]"></p>
+      </div>
+
+      <!-- 분할별 운동 프리셋 커스터마이징 -->
+      <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-3">
+        <div>
+          <h2 class="text-base font-bold text-white">분할별 운동 종목 관리</h2>
+          <p class="text-xs text-slate-400 mt-0.5">자주 하는 웨이트 종목을 추가하거나 칩을 눌러 삭제할 수 있습니다.</p>
+        </div>
+
+        <div>
+          <label for="settingSplitSelect" class="block text-xs font-semibold text-slate-400 mb-1">분할 선택</label>
+          <select id="settingSplitSelect" class="input-field w-full rounded-xl px-3 py-2.5 text-sm font-semibold">
+            <option value="가슴 / 삼두">가슴 / 삼두</option>
+            <option value="등 / 이두">등 / 이두</option>
+            <option value="하체 / 어깨">하체 / 어깨</option>
+          </select>
+        </div>
+
+        <div class="flex gap-2">
+          <input
+            type="text"
+            id="newPresetExerciseInput"
+            placeholder="새 운동 이름 입력 (예: 딥스)"
+            class="input-field flex-1 rounded-xl px-3.5 py-2.5 text-sm"
+          />
+          <button
+            type="button"
+            id="addPresetExerciseBtn"
+            class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shrink-0"
+          >
+            + 추가
+          </button>
+        </div>
+
+        <div id="settingPresetChipList" class="flex flex-wrap gap-2 pt-1"></div>
+      </div>
+
+      <!-- JSON 백업 내보내기 / 불러오기 -->
+      <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-3">
+        <div>
+          <h2 class="text-base font-bold text-white">데이터 백업 및 복원 (JSON)</h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            갤럭시 탭이나 새 브라우저로 옮길 때 JSON 파일로 백업 후 복원하면 모든 운동·유산소·인바디 기록이 그대로 이어집니다.
+          </p>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            id="exportJsonBackupBtn"
+            class="py-3 px-3 rounded-xl bg-[#18223d] hover:bg-[#202d4f] border border-[#2f4270] text-slate-100 text-sm font-bold transition"
+          >
+            📤 JSON 백업 저장
+          </button>
+          <button
+            type="button"
+            id="importJsonBackupBtn"
+            class="py-3 px-3 rounded-xl bg-[#18223d] hover:bg-[#202d4f] border border-[#2f4270] text-slate-100 text-sm font-bold transition"
+          >
+            📥 JSON 백업 복원
+          </button>
+        </div>
+        <input type="file" id="importJsonFileInput" accept="application/json,.json" class="hidden" />
+      </div>
+    </section>
+  </main>
+
+  <!-- 하단 4탭 고정 내비게이션 -->
+  <nav class="fixed left-0 right-0 z-30 bg-[#0b1122]/95 backdrop-blur-md border-t border-[#26355b]" style="bottom: calc(52px + env(safe-area-inset-bottom, 0px));">
+    <div class="max-w-2xl mx-auto grid grid-cols-4">
+      <button
+        type="button"
+        data-nav-tab="record"
+        class="nav-tab-btn py-3 px-1 flex flex-col items-center justify-center gap-0.5 text-blue-400 font-bold text-xs transition"
+      >
+        <span class="text-base leading-none">🏋️</span>
+        <span>운동 기록하기</span>
+      </button>
+      <button
+        type="button"
+        data-nav-tab="history"
+        class="nav-tab-btn py-3 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-400 font-semibold text-xs transition"
+      >
+        <span class="text-base leading-none">📈</span>
+        <span>운동 기록보기</span>
+      </button>
+      <button
+        type="button"
+        data-nav-tab="inbody"
+        class="nav-tab-btn py-3 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-400 font-semibold text-xs transition"
+      >
+        <span class="text-base leading-none">📊</span>
+        <span>인바디</span>
+      </button>
+      <button
+        type="button"
+        data-nav-tab="settings"
+        class="nav-tab-btn py-3 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-400 font-semibold text-xs transition"
+      >
+        <span class="text-base leading-none">⚙️</span>
+        <span>운동 설정하기</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const STORAGE_KEY = "workout_tracker_v2";
+      const LEGACY_STORAGE_KEY = "workout_tracker_v1";
+
+      const SPLIT_NAMES = ["가슴 / 삼두", "등 / 이두", "하체 / 어깨"];
+
+      const DEFAULT_EXERCISES = {
+        "가슴 / 삼두": ["벤치프레스", "인클라인 덤벨프레스", "체스트 프레스", "펙덱 플라이", "트라이셉스 푸시다운"],
+        "등 / 이두": ["랫풀다운", "호이스트 랫풀다운", "시티드 로우", "바벨 로우", "덤벨 컬"],
+        "하체 / 어깨": ["스쿼트", "레그프레스", "레그익스텐션", "오버헤드 프레스", "사이드 레터럴 레이즈"]
+      };
+
+      const CARDIO_PRESETS = ["런닝머신", "인클라인 걷기", "실내 자전거", "천국의 계단", "직접 입력"];
+
+      // 안전한 DOM 조회 헬퍼 (null 오류 방지)
+      const $ = (id) => document.getElementById(id);
+      const on = (el, event, handler) => {
+        if (el && typeof el.addEventListener === "function") {
+          el.addEventListener(event, handler);
+        }
+      };
+
+      function escapeHtml(str) {
+        return String(str ?? "").replace(/[&<>"']/g, (ch) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;"
+        }[ch]));
+      }
+
+      // 기존 v1/v2 분할명 정규화
+      function normalizeSplitName(rawSplit) {
+        if (!rawSplit) return "가슴 / 삼두";
+        const s = String(rawSplit).replace(/\s+/g, "");
+        if (s.includes("가슴")) return "가슴 / 삼두";
+        if (s.includes("등")) return "등 / 이두";
+        if (s.includes("하체") || s.includes("어깨")) return "하체 / 어깨";
+        return rawSplit;
+      }
+
+      function cloneDefaultExercises() {
+        return {
+          "가슴 / 삼두": [...DEFAULT_EXERCISES["가슴 / 삼두"]],
+          "등 / 이두": [...DEFAULT_EXERCISES["등 / 이두"]],
+          "하체 / 어깨": [...DEFAULT_EXERCISES["하체 / 어깨"]]
+        };
+      }
+
+      function migrateExercisesMap(rawMap) {
+        const base = cloneDefaultExercises();
+        if (!rawMap || typeof rawMap !== "object") return base;
+        Object.keys(rawMap).forEach((key) => {
+          const norm = normalizeSplitName(key);
+          if (Array.isArray(rawMap[key])) {
+            base[norm] = [...rawMap[key]];
+          }
+        });
+        return base;
+      }
+
+      function loadState() {
+        try {
+          const rawStr = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (rawStr) {
+            const parsed = JSON.parse(rawStr);
+            if (parsed && typeof parsed === "object") {
+              const logs = Array.isArray(parsed.logs)
+                ? parsed.logs.map((item) => ({
+                    ...item,
+                    split: normalizeSplitName(item.split)
+                  }))
+                : [];
+              const cardioLogs = Array.isArray(parsed.cardioLogs)
+                ? parsed.cardioLogs.map((item) => ({
+                    ...item,
+                    split: item.split && item.split !== "유산소" ? normalizeSplitName(item.split) : "유산소"
+                  }))
+                : [];
+              return {
+                exercises: migrateExercisesMap(parsed.exercises),
+                logs,
+                cardioLogs,
+                inbody: Array.isArray(parsed.inbody) ? parsed.inbody : [],
+                geminiApiKey: typeof parsed.geminiApiKey === "string" ? parsed.geminiApiKey : ""
+              };
+            }
+          }
+        } catch (_) {}
+        return {
+          exercises: cloneDefaultExercises(),
+          logs: [],
+          cardioLogs: [],
+          inbody: [],
+          geminiApiKey: ""
+        };
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {
+          showToast("브라우저 저장소에 쓸 수 없어 현재 세션에만 유지됩니다.");
+        }
+      }
+
+      let state = loadState();
+      // 마이그레이션 직후 v2 키에 최신 구조 반영
+      saveState();
+
+      let activeTab = "record";
+      let selectedSplit = null; // null이면 부위 카드 선택 화면 표시
+      let inputMode = "strength"; // "strength" | "cardio"
+      let selectedCardioPreset = "런닝머신";
+      let pendingInbodyPhotoDataUrl = null;
+      let toastTimer = null;
+
+      function showToast(msg) {
+        const banner = $("toastBanner");
+        const msgEl = $("toastMessage");
+        if (!banner || !msgEl) return;
+        msgEl.textContent = msg;
+        banner.classList.remove("hidden");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          banner.classList.add("hidden");
+        }, 2800);
+      }
+
+      on($("toastCloseBtn"), "click", () => {
+        const banner = $("toastBanner");
+        if (banner) banner.classList.add("hidden");
+      });
+
+      // 날짜 기본값: 2026-12-20
+      const dateInput = $("dateInput");
+      if (dateInput && !dateInput.value) {
+        dateInput.value = "2026-12-20";
+      }
+
+      function getCurrentDate() {
+        return dateInput && dateInput.value ? dateInput.value : "2026-12-20";
+      }
+
+      on(dateInput, "change", () => {
+        renderAll();
+      });
+
+      // =========================================================
+      // 1. 운동 기록하기 (웨이트 + 유산소)
+      // =========================================================
+      function renderSplitOverviewAndBar() {
+        const date = getCurrentDate();
+        const barButtons = document.querySelectorAll(".bar-split-btn");
+        barButtons.forEach((btn) => {
+          const sp = btn.getAttribute("data-bar-split");
+          const isActive = selectedSplit === sp && inputMode === "strength";
+          btn.className = isActive
+            ? "bar-split-btn shrink-0 px-4 py-2.5 rounded-full text-sm font-bold border border-blue-400 bg-blue-600 text-white shadow-md shadow-blue-600/25 transition active:scale-95"
+            : "bar-split-btn shrink-0 px-4 py-2.5 rounded-full text-sm font-bold border border-[#2b3c66] bg-[#141d35] text-slate-200 hover:border-slate-500 transition active:scale-95";
+        });
+
+        const barCardioBtn = $("barCardioBtn");
+        if (barCardioBtn) {
+          const isCardioActive = inputMode === "cardio";
+          barCardioBtn.className = isCardioActive
+            ? "shrink-0 px-4 py-2.5 rounded-full text-sm font-bold border border-teal-300 bg-teal-600 text-white shadow-md shadow-teal-600/30 transition active:scale-95 flex items-center gap-1.5"
+            : "shrink-0 px-4 py-2.5 rounded-full text-sm font-bold border border-teal-500/50 bg-teal-500/15 text-teal-200 hover:bg-teal-500/25 transition active:scale-95 flex items-center gap-1.5";
+        }
+
+        const totalTodaySets = state.logs
+          .filter((l) => l.date === date)
+          .reduce((acc, l) => acc + (Number(l.sets) || 1), 0);
+        const totalTodayCardio = state.cardioLogs
+          .filter((c) => c.date === date)
+          .reduce((acc, c) => acc + (Number(c.minutes) || 0), 0);
+
+        const badge = $("overviewTodayBadge");
+        if (badge) {
+          badge.textContent = totalTodayCardio > 0
+            ? `오늘 ${totalTodaySets}세트 · 유산소 ${totalTodayCardio}분`
+            : `오늘 ${totalTodaySets}세트`;
+        }
+
+        const grid = $("splitCardGrid");
+        if (!grid) return;
+        grid.innerHTML = "";
+
+        const gradients = {
+          "가슴 / 삼두": "from-blue-600/30 to-indigo-900/40 border-blue-500/40",
+          "등 / 이두": "from-emerald-600/30 to-teal-900/40 border-emerald-500/40",
+          "하체 / 어깨": "from-amber-600/30 to-orange-900/40 border-amber-500/40"
+        };
+
+        SPLIT_NAMES.forEach((split) => {
+          const setsCount = state.logs
+            .filter((l) => l.date === date && l.split === split)
+            .reduce((acc, l) => acc + (Number(l.sets) || 1), 0);
+          const presetLen = (state.exercises[split] || []).length;
+          const cardBtn = document.createElement("button");
+          cardBtn.type = "button";
+          cardBtn.className = `text-left p-4 rounded-2xl bg-gradient-to-br ${gradients[split] || "from-slate-800 to-slate-900 border-slate-700"} border transition active:scale-[0.98]`;
+          cardBtn.innerHTML = `
+            <div class="text-base font-extrabold text-white">${escapeHtml(split)}</div>
+            <div class="text-xs text-slate-300 mt-1">종목 ${presetLen}개 · 오늘 ${setsCount}세트</div>
+          `;
+          on(cardBtn, "click", () => {
+            openSplitPanel(split, "strength");
+          });
+          grid.appendChild(cardBtn);
+        });
+      }
+
+      function openSplitPanel(split, mode = "strength") {
+        selectedSplit = split;
+        inputMode = mode;
+
+        const overviewCard = $("splitOverviewCard");
+        const inputCard = $("workoutInputCard");
+        if (overviewCard) overviewCard.classList.add("hidden");
+        if (inputCard) inputCard.classList.remove("hidden");
+
+        updateInputPanelHeader();
+        switchInputMode(mode);
+        renderSplitOverviewAndBar();
+      }
+
+      function updateInputPanelHeader() {
+        const heading = $("activeSplitHeading");
+        const summary = $("activeSplitSummary");
+        const cardioBadge = $("cardioSplitBadge");
+        const date = getCurrentDate();
+
+        if (heading) {
+          heading.textContent = selectedSplit || "유산소 운동";
+        }
+        if (cardioBadge) {
+          cardioBadge.textContent = selectedSplit ? `${selectedSplit} 후 유산소` : "유산소 단독";
+        }
+        if (summary) {
+          const sets = state.logs
+            .filter((l) => l.date === date && (!selectedSplit || l.split === selectedSplit))
+            .reduce((acc, l) => acc + (Number(l.sets) || 1), 0);
+          const mins = state.cardioLogs
+            .filter((c) => c.date === date && (!selectedSplit || c.split === selectedSplit))
+            .reduce((acc, c) => acc + (Number(c.minutes) || 0), 0);
+          summary.textContent = mins > 0 ? `오늘 ${sets}세트 · 유산소 ${mins}분` : `오늘 ${sets}세트`;
+        }
+      }
+
+      function switchInputMode(mode) {
+        inputMode = mode;
+        const isCardio = mode === "cardio";
+
+        const strengthSec = $("strengthFormSection");
+        const cardioSec = $("cardioFormSection");
+        const sTab = $("innerStrengthTabBtn");
+        const cTab = $("innerCardioTabBtn");
+
+        if (strengthSec) strengthSec.classList.toggle("hidden", isCardio);
+        if (cardioSec) cardioSec.classList.toggle("hidden", !isCardio);
+
+        if (sTab) {
+          sTab.className = !isCardio
+            ? "py-2.5 px-3 rounded-lg text-sm font-bold bg-blue-600 text-white transition"
+            : "py-2.5 px-3 rounded-lg text-sm font-bold text-slate-300 hover:text-white transition";
+        }
+        if (cTab) {
+          cTab.className = isCardio
+            ? "py-2.5 px-3 rounded-lg text-sm font-bold bg-teal-600 text-white transition"
+            : "py-2.5 px-3 rounded-lg text-sm font-bold text-slate-300 hover:text-white transition";
+        }
+
+        updateInputPanelHeader();
+        if (isCardio) {
+          renderCardioPresets();
+        } else {
+          renderStrengthPresets();
+        }
+        renderSplitOverviewAndBar();
+      }
+
+      // 상단 바 부위 버튼 이벤트
+      document.querySelectorAll(".bar-split-btn").forEach((btn) => {
+        on(btn, "click", () => {
+          const sp = btn.getAttribute("data-bar-split");
+          if (sp) openSplitPanel(sp, "strength");
+        });
+      });
+
+      // 상단 바 '+ 유산소 추가' 버튼 이벤트
+      on($("barCardioBtn"), "click", () => {
+        openSplitPanel(selectedSplit, "cardio");
+      });
+
+      // 부위 목록으로 돌아가기
+      on($("backToSplitOverviewBtn"), "click", () => {
+        selectedSplit = null;
+        inputMode = "strength";
+        const overviewCard = $("splitOverviewCard");
+        const inputCard = $("workoutInputCard");
+        if (overviewCard) overviewCard.classList.remove("hidden");
+        if (inputCard) inputCard.classList.add("hidden");
+        renderSplitOverviewAndBar();
+      });
+
+      // 내부 모드 전환 탭 이벤트
+      on($("innerStrengthTabBtn"), "click", () => {
+        if (!selectedSplit) selectedSplit = "가슴 / 삼두";
+        switchInputMode("strength");
+      });
+
+      on($("innerCardioTabBtn"), "click", () => {
+        switchInputMode("cardio");
+      });
+
+      // 웨이트 프리셋 칩 렌더링
+      function renderStrengthPresets() {
+        const wrap = $("strengthPresetChips");
+        const nameInput = $("strengthNameInput");
+        if (!wrap) return;
+        const split = selectedSplit || "가슴 / 삼두";
+        const list = state.exercises[split] || [];
+        const currentVal = nameInput ? nameInput.value.trim() : "";
+
+        wrap.innerHTML = "";
+        list.forEach((exerciseName) => {
+          const isSelected = currentVal === exerciseName;
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = isSelected
+            ? "px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold bg-blue-600 text-white border border-blue-400 transition"
+            : "px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold bg-[#18223d] text-slate-200 border border-[#2c3e6b] hover:border-blue-400 transition";
+          chip.textContent = exerciseName;
+          on(chip, "click", () => {
+            if (nameInput) nameInput.value = exerciseName;
+            const lastLog = [...state.logs].reverse().find((l) => l.exercise === exerciseName);
+            if (lastLog) {
+              if ($("weightInput")) $("weightInput").value = lastLog.weight;
+              if ($("repsInput")) $("repsInput").value = lastLog.reps;
+              if ($("setsInput")) $("setsInput").value = lastLog.sets || 4;
+            }
+            renderStrengthPresets();
+          });
+          wrap.appendChild(chip);
+        });
+      }
+
+      // 유산소 프리셋 칩 렌더링
+      function renderCardioPresets() {
+        const wrap = $("cardioPresetChips");
+        const nameInput = $("cardioNameInput");
+        if (!wrap) return;
+
+        wrap.innerHTML = "";
+        CARDIO_PRESETS.forEach((preset) => {
+          const isSelected = selectedCardioPreset === preset;
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = isSelected
+            ? "px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold bg-blue-600 text-white border border-blue-400 transition"
+            : "px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold bg-[#18223d] text-slate-200 border border-[#2c3e6b] hover:border-blue-400 transition";
+          chip.textContent = preset;
+          on(chip, "click", () => {
+            selectedCardioPreset = preset;
+            if (nameInput) {
+              if (preset === "직접 입력") {
+                nameInput.value = "";
+                nameInput.focus();
+              } else {
+                nameInput.value = preset;
+                const prevCardio = [...state.cardioLogs].reverse().find((c) => c.exercise === preset);
+                if (prevCardio) {
+                  if ($("cardioMinutesInput")) $("cardioMinutesInput").value = prevCardio.minutes || 30;
+                  if ($("cardioDistanceInput")) {
+                    $("cardioDistanceInput").value = prevCardio.distance != null ? prevCardio.distance : "";
+                  }
+                  if ($("cardioIntensityInput")) {
+                    $("cardioIntensityInput").value = prevCardio.intensity || "";
+                  }
+                }
+              }
+            }
+            renderCardioPresets();
+          });
+          wrap.appendChild(chip);
+        });
+      }
+
+      // 증감 스텝 버튼 (+/-)
+      document.querySelectorAll(".step-adjust-btn").forEach((btn) => {
+        on(btn, "click", () => {
+          const targetId = btn.getAttribute("data-step-target");
+          const delta = Number(btn.getAttribute("data-step-delta")) || 0;
+          const targetEl = $(targetId);
+          if (!targetEl) return;
+          const minVal = (targetId === "setsInput" || targetId === "repsInput" || targetId === "cardioMinutesInput") ? 1 : 0;
+          const nextVal = Math.max(minVal, (Number(targetEl.value) || 0) + delta);
+          targetEl.value = nextVal;
+        });
+      });
+
+      // 웨이트 기록 저장
+      on($("saveStrengthBtn"), "click", () => {
+        const split = selectedSplit || "가슴 / 삼두";
+        const nameEl = $("strengthNameInput");
+        const exercise = nameEl ? nameEl.value.trim() : "";
+        if (!exercise) {
+          showToast("운동 이름을 입력하거나 위 종목 칩을 선택하세요.");
+          return;
+        }
+        const weight = Math.max(0, Number($("weightInput")?.value) || 0);
+        const reps = Math.max(1, Number($("repsInput")?.value) || 1);
+        const sets = Math.max(1, Number($("setsInput")?.value) || 1);
+
+        state.logs.push({
+          id: Date.now() + Math.random(),
+          date: getCurrentDate(),
+          split,
+          exercise,
+          weight,
+          reps,
+          sets
+        });
+        saveState();
+        renderAll();
+        showToast(`[${split.split("/")[0].trim()}] ${exercise} ${weight}kg × ${reps}회 × ${sets}세트 저장 완료!`);
+      });
+
+      // 유산소 기록 저장
+      on($("saveCardioBtn"), "click", () => {
+        const nameEl = $("cardioNameInput");
+        const exercise = nameEl ? nameEl.value.trim() : "";
+        if (!exercise) {
+          showToast("유산소 종목명을 입력하거나 선택하세요.");
+          return;
+        }
+        const minutes = Number($("cardioMinutesInput")?.value);
+        if (!Number.isFinite(minutes) || minutes <= 0) {
+          showToast("운동 시간(분)을 1분 이상 입력하세요.");
+          return;
+        }
+        const distRaw = ($("cardioDistanceInput")?.value || "").trim();
+        const distParsed = distRaw === "" ? null : Number(distRaw);
+        const distance = distParsed != null && Number.isFinite(distParsed) && distParsed > 0 ? distParsed : null;
+        const intensity = ($("cardioIntensityInput")?.value || "").trim();
+
+        state.cardioLogs.push({
+          id: Date.now() + Math.random(),
+          date: getCurrentDate(),
+          split: selectedSplit || "유산소",
+          type: "cardio",
+          exercise,
+          minutes,
+          distance,
+          intensity
+        });
+        saveState();
+        renderAll();
+        showToast(`[유산소] ${exercise} ${minutes}분 기록 저장 완료!`);
+      });
+
+      function formatCardioSummaryLine(item) {
+        const parts = [`[유산소] ${escapeHtml(item.exercise)}`];
+        if (item.minutes != null && item.minutes > 0) parts.push(`${item.minutes}분`);
+        if (item.distance != null && item.distance > 0) parts.push(`${item.distance}km`);
+        if (item.intensity) parts.push(escapeHtml(item.intensity));
+        return parts.join(" · ");
+      }
+
+      // 오늘의 완료된 운동 렌더링
+      function renderTodayCompletedList() {
+        const date = getCurrentDate();
+        const listEl = $("todayCompletedList");
+        const summaryEl = $("todayCompletedSummary");
+        if (!listEl) return;
+
+        const todayStrength = state.logs.filter((l) => l.date === date);
+        const todayCardio = state.cardioLogs.filter((c) => c.date === date);
+        const totalCount = todayStrength.length + todayCardio.length;
+
+        if (summaryEl) {
+          const totalSets = todayStrength.reduce((s, l) => s + (Number(l.sets) || 1), 0);
+          const totalMin = todayCardio.reduce((s, c) => s + (Number(c.minutes) || 0), 0);
+          const tags = [`총 ${totalCount}건`];
+          if (totalSets > 0) tags.push(`${totalSets}세트`);
+          if (totalMin > 0) tags.push(`유산소 ${totalMin}분`);
+          summaryEl.textContent = tags.join(" · ");
+        }
+
+        if (totalCount === 0) {
+          listEl.innerHTML = `<p class="text-xs text-slate-400 py-3 text-center">아직 오늘 기록된 운동이 없습니다.</p>`;
+          return;
+        }
+
+        listEl.innerHTML = "";
+
+        // 웨이트 항목
+        todayStrength.forEach((item) => {
+          const shortSplit = (item.split || "").split("/")[0].trim();
+          const row = document.createElement("div");
+          row.className = "inner-surface rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2";
+          row.innerHTML = `
+            <div class="text-sm text-slate-100 leading-snug">
+              <span class="text-blue-400 font-bold">• [${escapeHtml(shortSplit)}]</span>
+              <span class="font-bold">${escapeHtml(item.exercise)}</span>
+              <span class="text-slate-300">· ${item.weight}kg × ${item.reps}회 × ${item.sets || 1}세트</span>
+            </div>
+            <button type="button" class="shrink-0 text-xs px-2.5 py-1.5 rounded-lg border border-rose-500/30 text-rose-300 hover:bg-rose-500/15">
+              삭제
+            </button>
+          `;
+          on(row.querySelector("button"), "click", () => {
+            state.logs = state.logs.filter((l) => l.id !== item.id);
+            saveState();
+            renderAll();
+          });
+          listEl.appendChild(row);
+        });
+
+        // 유산소 항목: [유산소] 종목 · 시간 · 거리 · 속도
+        todayCardio.forEach((item) => {
+          const row = document.createElement("div");
+          row.className = "inner-surface rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2";
+          row.innerHTML = `
+            <div class="text-sm text-slate-100 leading-snug">
+              <span class="text-teal-400 font-bold">• </span>
+              <span class="font-semibold">${formatCardioSummaryLine(item)}</span>
+            </div>
+            <button type="button" class="shrink-0 text-xs px-2.5 py-1.5 rounded-lg border border-rose-500/30 text-rose-300 hover:bg-rose-500/15">
+              삭제
+            </button>
+          `;
+          on(row.querySelector("button"), "click", () => {
+            state.cardioLogs = state.cardioLogs.filter((c) => c.id !== item.id);
+            saveState();
+            renderAll();
+          });
+          listEl.appendChild(row);
+        });
+      }
+
+      // =========================================================
+      // 2. 운동 기록보기 & SVG 성장 추이 차트
+      // =========================================================
+      const historySplitSelect = $("historySplitSelect");
+      const historyExerciseSelect = $("historyExerciseSelect");
+
+      on(historySplitSelect, "change", () => {
+        if (historyExerciseSelect) historyExerciseSelect.value = "";
+        renderHistoryTab();
+      });
+
+      on(historyExerciseSelect, "change", () => {
+        renderHistoryTab();
+      });
+
+      on($("resetChartSelectBtn"), "click", () => {
+        if (historyExerciseSelect) historyExerciseSelect.value = "";
+        renderHistoryTab();
+      });
+
+      function renderProgressionSvg(exerciseName, rows, isCardio) {
+        const card = $("progressionChartCard");
+        const svg = $("progressionSvg");
+        const titleEl = $("chartTitle");
+        const subEl = $("chartSubtitle");
+        if (!card || !svg) return;
+
+        if (!exerciseName || !rows || rows.length === 0) {
+          card.classList.add("hidden");
+          svg.innerHTML = "";
+          return;
+        }
+
+        card.classList.remove("hidden");
+        const sorted = rows.slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+        const values = sorted.map((r) => Number(isCardio ? r.minutes : r.weight) || 0);
+        const maxVal = Math.max(...values);
+        const minVal = Math.min(...values);
+        const span = Math.max(1, maxVal - minVal);
+        const unit = isCardio ? "분" : "kg";
+        const latest = sorted[sorted.length - 1];
+        const latestNum = isCardio ? latest.minutes : latest.weight;
+
+        if (titleEl) {
+          titleEl.textContent = isCardio ? `[유산소] ${exerciseName} 시간 추이` : `${exerciseName} 무게 추이`;
+        }
+        if (subEl) {
+          subEl.textContent = `최고 ${maxVal}${unit} · 최근 ${latestNum}${unit} (${latest.date}) · 총 ${sorted.length}회`;
+        }
+
+        const left = 40;
+        const right = 358;
+        const top = 22;
+        const bottom = 148;
+        const plotW = right - left;
+        const plotH = bottom - top;
+        const strokeColor = isCardio ? "#14b8a6" : "#3b82f6";
+        const dotFill = isCardio ? "#5eead4" : "#60a5fa";
+
+        const pts = sorted.map((r, idx) => {
+          const val = Number(isCardio ? r.minutes : r.weight) || 0;
+          const x = sorted.length === 1 ? left + plotW / 2 : left + (idx / (sorted.length - 1)) * plotW;
+          const ratio = sorted.length === 1 ? 0.5 : (val - minVal) / span;
+          const y = bottom - ratio * plotH;
+          return { x, y, val, labelDate: String(r.date).slice(5) };
+        });
+
+        const polyPoints = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+        const circlesAndLabels = pts.map((p) => `
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="${dotFill}" stroke="#080d1a" stroke-width="1.5" />
+          <text x="${p.x.toFixed(1)}" y="${(p.y - 9).toFixed(1)}" text-anchor="middle" fill="#f8fafc" font-size="10.5" font-weight="700">${p.val}${unit}</text>
+          <text x="${p.x.toFixed(1)}" y="168" text-anchor="middle" fill="#94a3b8" font-size="10">${p.labelDate}</text>
+        `).join("");
+
+        svg.innerHTML = `
+          <line x1="${left}" y1="${top}" x2="${left}" y2="${bottom}" stroke="#26355b" stroke-width="1" />
+          <line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" stroke="#26355b" stroke-width="1" />
+          <text x="34" y="${top + 4}" text-anchor="end" fill="#94a3b8" font-size="10">${maxVal}</text>
+          <text x="34" y="${bottom}" text-anchor="end" fill="#94a3b8" font-size="10">${minVal}</text>
+          <polyline fill="none" stroke="${strokeColor}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${polyPoints}" />
+          ${circlesAndLabels}
+        `;
+      }
+
+      function renderHistoryTab() {
+        const splitFilter = historySplitSelect ? historySplitSelect.value : "ALL";
+        const isCardioOnly = splitFilter === "CARDIO_ONLY";
+
+        const matchingStrength = isCardioOnly
+          ? []
+          : state.logs.filter((l) => splitFilter === "ALL" || l.split === splitFilter);
+        const matchingCardio = state.cardioLogs.filter(
+          (c) => splitFilter === "ALL" || isCardioOnly || c.split === splitFilter
+        );
+
+        // 드롭다운 옵션 동기화
+        if (historyExerciseSelect) {
+          const prevSelected = historyExerciseSelect.value;
+          const strengthNames = [...new Set(matchingStrength.map((l) => l.exercise))];
+          const cardioNames = [...new Set(matchingCardio.map((c) => c.exercise))];
+
+          let optionsHtml = `<option value="">전체 종목 (날짜순 목록)</option>`;
+          if (strengthNames.length > 0) {
+            optionsHtml += `<optgroup label="웨이트 운동">`;
+            strengthNames.forEach((name) => {
+              optionsHtml += `<option value="S:${escapeHtml(name)}">${escapeHtml(name)} (무게 추이)</option>`;
+            });
+            optionsHtml += `</optgroup>`;
+          }
+          if (cardioNames.length > 0) {
+            optionsHtml += `<optgroup label="유산소 운동">`;
+            cardioNames.forEach((name) => {
+              optionsHtml += `<option value="C:${escapeHtml(name)}">[유산소] ${escapeHtml(name)} (시간 추이)</option>`;
+            });
+            optionsHtml += `</optgroup>`;
+          }
+          historyExerciseSelect.innerHTML = optionsHtml;
+
+          const validValues = new Set([
+            "",
+            ...strengthNames.map((n) => `S:${n}`),
+            ...cardioNames.map((n) => `C:${n}`)
+          ]);
+          historyExerciseSelect.value = validValues.has(prevSelected) ? prevSelected : "";
+        }
+
+        const selectedKey = historyExerciseSelect ? historyExerciseSelect.value : "";
+
+        // 차트 렌더링
+        if (selectedKey.startsWith("S:")) {
+          const exName = selectedKey.slice(2);
+          renderProgressionSvg(exName, matchingStrength.filter((l) => l.exercise === exName), false);
+        } else if (selectedKey.startsWith("C:")) {
+          const exName = selectedKey.slice(2);
+          renderProgressionSvg(exName, matchingCardio.filter((c) => c.exercise === exName), true);
+        } else {
+          renderProgressionSvg("", [], false);
+        }
+
+        const filteredStrength = matchingStrength.filter(
+          (l) => !selectedKey || selectedKey === `S:${l.exercise}`
+        );
+        const filteredCardio = matchingCardio.filter(
+          (c) => !selectedKey || selectedKey === `C:${c.exercise}`
+        );
+
+        const combined = [
+          ...filteredStrength.map((item) => ({ kind: "strength", item })),
+          ...filteredCardio.map((item) => ({ kind: "cardio", item }))
+        ].sort((a, b) => {
+          const d = String(b.item.date).localeCompare(String(a.item.date));
+          if (d !== 0) return d;
+          return (Number(b.item.id) || 0) - (Number(a.item.id) || 0);
+        });
+
+        const totalAll = state.logs.length + state.cardioLogs.length;
+        if ($("historyStatsBadge")) $("historyStatsBadge").textContent = `전체 ${totalAll}건`;
+        if ($("filteredCountText")) $("filteredCountText").textContent = `${combined.length}건`;
+
+        const listWrap = $("historyLogList");
+        if (!listWrap) return;
+
+        if (combined.length === 0) {
+          listWrap.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">조건에 맞는 운동 기록이 없습니다.</p>`;
+          return;
+        }
+
+        listWrap.innerHTML = "";
+        combined.forEach(({ kind, item }) => {
+          const row = document.createElement("div");
+          row.className = "inner-surface rounded-xl px-3.5 py-3 flex items-center justify-between gap-2";
+
+          if (kind === "cardio") {
+            const subParts = [escapeHtml(item.date)];
+            if (item.split && item.split !== "유산소") subParts.push(escapeHtml(item.split));
+            if (item.minutes) subParts.push(`${item.minutes}분`);
+            if (item.distance) subParts.push(`${item.distance}km`);
+            if (item.intensity) subParts.push(escapeHtml(item.intensity));
+
+            row.innerHTML = `
+              <div>
+                <div class="text-sm font-bold text-white">
+                  <span class="inline-block text-[11px] px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/40 mr-1.5">유산소</span>
+                  ${escapeHtml(item.exercise)}
+                </div>
+                <div class="text-xs text-slate-400 mt-1">${subParts.join(" · ")}</div>
+              </div>
+              <button type="button" class="shrink-0 text-xs px-2.5 py-1.5 rounded-lg border border-rose-500/30 text-rose-300 hover:bg-rose-500/15">
+                삭제
+              </button>
+            `;
+            on(row.querySelector("button"), "click", () => {
+              state.cardioLogs = state.cardioLogs.filter((c) => c.id !== item.id);
+              saveState();
+              renderAll();
+            });
+          } else {
+            row.innerHTML = `
+              <div>
+                <div class="text-sm font-bold text-white">
+                  ${escapeHtml(item.exercise)}
+                  <span class="text-xs font-normal text-slate-400 ml-1">· ${escapeHtml(item.split)}</span>
+                </div>
+                <div class="text-xs text-slate-400 mt-1">
+                  ${escapeHtml(item.date)} · ${item.weight}kg × ${item.reps}회 × ${item.sets || 1}세트
+                </div>
+              </div>
+              <button type="button" class="shrink-0 text-xs px-2.5 py-1.5 rounded-lg border border-rose-500/30 text-rose-300 hover:bg-rose-500/15">
+                삭제
+              </button>
+            `;
+            on(row.querySelector("button"), "click", () => {
+              state.logs = state.logs.filter((l) => l.id !== item.id);
+              saveState();
+              renderAll();
+            });
+          }
+
+          listWrap.appendChild(row);
+        });
+      }
+
+      // =========================================================
+      // 3. 인바디 & Gemini OCR (v1beta/interactions + generateContent 폴백)
+      // =========================================================
+      const inbodyPhotoInput = $("inbodyPhotoInput");
+      const inbodyOcrStatus = $("inbodyOcrStatus");
+
+      function setOcrDebug(text, open = false) {
+        const details = $("inbodyDebugDetails");
+        const pre = $("inbodyDebugPre");
+        if (!details || !pre) return;
+        if (!text) {
+          details.classList.add("hidden");
+          details.open = false;
+          pre.textContent = "";
+          return;
+        }
+        pre.textContent = String(text).slice(0, 1400);
+        details.classList.remove("hidden");
+        details.open = open;
+      }
+
+      on(inbodyPhotoInput, "change", (e) => {
+        const file = e.target && e.target.files ? e.target.files[0] : null;
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          pendingInbodyPhotoDataUrl = String(reader.result || "");
+          const previewImg = $("inbodyPhotoPreview");
+          const previewWrap = $("inbodyPhotoPreviewWrap");
+          if (previewImg) previewImg.src = pendingInbodyPhotoDataUrl;
+          if (previewWrap) previewWrap.classList.remove("hidden");
+          setOcrDebug("", false);
+          if (inbodyOcrStatus) {
+            inbodyOcrStatus.textContent = "사진이 준비되었습니다. '사진 자동 인식 (Gemini)' 또는 직접 입력 후 저장하세요.";
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+
+      on($("clearInbodyPhotoBtn"), "click", () => {
+        pendingInbodyPhotoDataUrl = null;
+        if (inbodyPhotoInput) inbodyPhotoInput.value = "";
+        const previewImg = $("inbodyPhotoPreview");
+        const previewWrap = $("inbodyPhotoPreviewWrap");
+        if (previewImg) previewImg.src = "";
+        if (previewWrap) previewWrap.classList.add("hidden");
+        setOcrDebug("", false);
+        if (inbodyOcrStatus) inbodyOcrStatus.textContent = "";
+      });
+
+      // 재귀적으로 응답 내 텍스트 및 JSON 객체 수집
+      function collectOcrFragments(payload) {
+        const textChunks = [];
+        const objectCandidates = [];
+        const visited = new Set();
+
+        const walk = (node) => {
+          if (!node) return;
+          if (typeof node === "string") {
+            const t = node.trim();
+            if (t) textChunks.push(t);
+            return;
+          }
+          if (typeof node !== "object") return;
+          if (visited.has(node)) return;
+          visited.add(node);
+
+          if (Array.isArray(node)) {
+            node.forEach(walk);
+            return;
+          }
+
+          objectCandidates.push(node);
+
+          ["text", "output_text", "delta", "value", "arguments"].forEach((k) => {
+            if (typeof node[k] === "string" && node[k].trim()) {
+              textChunks.push(node[k].trim());
+            }
+          });
+
+          ["outputs", "output", "result", "response", "content", "parts", "candidates", "delta", "value", "arguments"].forEach((k) => {
+            if (node[k] != null) walk(node[k]);
+          });
+        };
+
+        [payload?.outputs, payload?.output, payload?.result, payload?.response, payload?.text, payload?.candidates, payload].forEach(walk);
+
+        return {
+          combinedText: textChunks.join("\n"),
+          objectCandidates,
+          topKeys: payload && typeof payload === "object" ? Object.keys(payload) : []
+        };
+      }
+
+      function parseCleanNumber(val) {
+        if (val == null || typeof val === "boolean" || typeof val === "object") return null;
+        if (typeof val === "number") return Number.isFinite(val) && val > 0 ? val : null;
+        const m = String(val).replace(/,/g, "").match(/-?\d+(?:\.\d+)?/);
+        if (!m) return null;
+        const n = Number(m[0]);
+        return Number.isFinite(n) && n > 0 ? n : null;
+      }
+
+      const INBODY_ALIASES = {
+        weight: ["weight_kg", "weight", "body_weight", "bodyWeight", "체중", "몸무게"],
+        muscle: ["skeletal_muscle_kg", "skeletal_muscle_mass", "skeletalMuscleMass", "muscle_kg", "muscle", "smm", "골격근량", "골격근"],
+        fatMass: ["body_fat_kg", "body_fat_mass", "bodyFatMass", "fat_mass_kg", "fat_kg", "체지방량", "체지방"],
+        fatPct: ["body_fat_pct", "body_fat_percent", "bodyFatPct", "bodyFatPercent", "pbf", "체지방률", "체지방율"]
+      };
+
+      function pickMetricFromObj(obj, aliases) {
+        if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
+        const normalizedMap = {};
+        Object.keys(obj).forEach((k) => {
+          normalizedMap[String(k).toLowerCase().replace(/[\s_-]/g, "")] = obj[k];
+        });
+        for (const alias of aliases) {
+          if (Object.prototype.hasOwnProperty.call(obj, alias)) {
+            const v = parseCleanNumber(obj[alias]);
+            if (v != null) return v;
+          }
+          const nk = String(alias).toLowerCase().replace(/[\s_-]/g, "");
+          if (Object.prototype.hasOwnProperty.call(normalizedMap, nk)) {
+            const v = parseCleanNumber(normalizedMap[nk]);
+            if (v != null) return v;
+          }
+        }
+        return null;
+      }
+
+      function extractInbodyMetrics(payload) {
+        const { combinedText, objectCandidates, topKeys } = collectOcrFragments(payload);
+        const found = { weight: null, muscle: null, fatMass: null, fatPct: null };
+
+        const objectsToCheck = [...objectCandidates];
+        const jsonMatches = [...combinedText.matchAll(/\{[\s\S]*?\}/g)].map((m) => m[0]);
+        const outerMatch = combinedText.match(/\{[\s\S]*\}/);
+        if (outerMatch) jsonMatches.unshift(outerMatch[0]);
+
+        jsonMatches.forEach((rawBlock) => {
+          try {
+            const parsed = JSON.parse(rawBlock);
+            if (parsed && typeof parsed === "object") {
+              if (Array.isArray(parsed)) objectsToCheck.push(...parsed);
+              else objectsToCheck.push(parsed);
+            }
+          } catch (_) {}
+        });
+
+        objectsToCheck.forEach((obj) => {
+          if (found.weight == null) found.weight = pickMetricFromObj(obj, INBODY_ALIASES.weight);
+          if (found.muscle == null) found.muscle = pickMetricFromObj(obj, INBODY_ALIASES.muscle);
+          if (found.fatMass == null) found.fatMass = pickMetricFromObj(obj, INBODY_ALIASES.fatMass);
+          if (found.fatPct == null) found.fatPct = pickMetricFromObj(obj, INBODY_ALIASES.fatPct);
+        });
+
+        const cleanStr = combinedText.replace(/```(?:json)?/gi, " ").replace(/```/g, " ");
+        if (found.weight == null) {
+          const m = cleanStr.match(/(?:weight_kg|body_weight|체중|몸무게|weight)[^\d]{0,18}(\d+(?:\.\d+)?)/i);
+          if (m) found.weight = parseCleanNumber(m[1]);
+        }
+        if (found.muscle == null) {
+          const m = cleanStr.match(/(?:skeletal_muscle_kg|skeletal_muscle|골격근량|골격근|smm)[^\d]{0,18}(\d+(?:\.\d+)?)/i);
+          if (m) found.muscle = parseCleanNumber(m[1]);
+        }
+        if (found.fatMass == null) {
+          const m = cleanStr.match(/(?:body_fat_kg|body_fat_mass|체지방량|체지방)[^\d]{0,18}(\d+(?:\.\d+)?)/i);
+          if (m) found.fatMass = parseCleanNumber(m[1]);
+        }
+        if (found.fatPct == null) {
+          const m = cleanStr.match(/(?:body_fat_pct|body_fat_percent|체지방률|체지방율|pbf)[^\d]{0,18}(\d+(?:\.\d+)?)/i);
+          if (m) found.fatPct = parseCleanNumber(m[1]);
+        }
+
+        return { ...found, text: cleanStr, topKeys };
+      }
+
+      async function requestInteractionsOcr(apiKey, mimeType, base64Data, prompt) {
+        const res = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify({
+            model: "gemini-3.5-flash-lite",
+            input: [
+              { type: "text", text: prompt },
+              { type: "image", mime_type: mimeType, data: base64Data }
+            ]
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        return { res, data };
+      }
+
+      async function requestGenerateContentOcr(apiKey, mimeType, base64Data, prompt) {
+        const res = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey
+            },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: prompt },
+                  { inline_data: { mime_type: mimeType, data: base64Data } }
+                ]
+              }],
+              generationConfig: { responseMimeType: "application/json" }
+            })
+          }
+        );
+        const data = await res.json().catch(() => ({}));
+        return { res, data };
+      }
+
+      on($("runGeminiOcrBtn"), "click", async () => {
+        if (!pendingInbodyPhotoDataUrl) {
+          if (inbodyOcrStatus) inbodyOcrStatus.textContent = "먼저 인바디 결과지 사진을 선택하세요.";
+          return;
+        }
+        const apiKey = (state.geminiApiKey || "").trim();
+        if (!apiKey) {
+          if (inbodyOcrStatus) inbodyOcrStatus.textContent = "'운동 설정하기' 탭에서 Gemini API 키를 먼저 저장하세요.";
+          return;
+        }
+        const dataUrlMatch = pendingInbodyPhotoDataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+        if (!dataUrlMatch) {
+          if (inbodyOcrStatus) inbodyOcrStatus.textContent = "지원하지 않는 이미지 데이터 형식입니다.";
+          return;
+        }
+
+        const prompt =
+          "Extract InBody numbers as JSON only with keys: weight_kg, skeletal_muscle_kg, body_fat_kg, body_fat_pct. Use null if unreadable.";
+
+        if (inbodyOcrStatus) inbodyOcrStatus.textContent = "Gemini로 인바디 수치를 읽는 중...";
+        setOcrDebug("", false);
+
+        try {
+          let usedEndpoint = "v1beta/interactions";
+          let { res, data } = await requestInteractionsOcr(apiKey, dataUrlMatch[1], dataUrlMatch[2], prompt);
+          let extracted = res.ok
+            ? extractInbodyMetrics(data)
+            : { weight: null, muscle: null, fatMass: null, fatPct: null, text: "", topKeys: [] };
+          let filledCount = [extracted.weight, extracted.muscle, extracted.fatMass, extracted.fatPct].filter((v) => v != null).length;
+
+          const firstErrMsg = !res.ok ? `interactions ${res.status}: ${data?.error?.message || "오류"}` : "";
+
+          // 400/404이거나 0/4 추출 시 generateContent로 자동 폴백
+          if ((!res.ok && (res.status === 400 || res.status === 404)) || filledCount === 0) {
+            const fb = await requestGenerateContentOcr(apiKey, dataUrlMatch[1], dataUrlMatch[2], prompt);
+            if (fb.res.ok) {
+              const fbExtracted = extractInbodyMetrics(fb.data);
+              const fbCount = [fbExtracted.weight, fbExtracted.muscle, fbExtracted.fatMass, fbExtracted.fatPct].filter((v) => v != null).length;
+              if (fbCount > filledCount || !res.ok) {
+                res = fb.res;
+                data = fb.data;
+                extracted = fbExtracted;
+                filledCount = fbCount;
+                usedEndpoint = "generateContent fallback";
+              }
+            } else if (!res.ok) {
+              res = fb.res;
+              data = fb.data;
+              usedEndpoint = "generateContent fallback";
+            }
+          }
+
+          if (!res.ok) {
+            if (inbodyOcrStatus) {
+              inbodyOcrStatus.textContent = `API 오류 (${res.status}): ${data?.error?.message || "요청 실패"}`;
+            }
+            setOcrDebug(firstErrMsg || JSON.stringify(data), true);
+            return;
+          }
+
+          if (extracted.weight != null && $("inbodyWeightInput")) $("inbodyWeightInput").value = extracted.weight;
+          if (extracted.muscle != null && $("inbodyMuscleInput")) $("inbodyMuscleInput").value = extracted.muscle;
+          if (extracted.fatMass != null && $("inbodyFatMassInput")) $("inbodyFatMassInput").value = extracted.fatMass;
+          if (extracted.fatPct != null && $("inbodyFatPctInput")) $("inbodyFatPctInput").value = extracted.fatPct;
+
+          if (filledCount === 0) {
+            if (inbodyOcrStatus) {
+              inbodyOcrStatus.textContent = "수치 자동 추출 실패 (0/4). 아래 디버그 로그를 확인하거나 직접 입력해 주세요.";
+            }
+            setOcrDebug(
+              [
+                firstErrMsg ? `1차: ${firstErrMsg}` : null,
+                `keys: [${(extracted.topKeys || []).join(", ")}]`,
+                `text: ${extracted.text || "(empty)"}`,
+                `raw: ${JSON.stringify(data)}`
+              ].filter(Boolean).join("\n"),
+              true
+            );
+            return;
+          }
+
+          setOcrDebug(`endpoint: ${usedEndpoint}\nkeys: [${(extracted.topKeys || []).join(", ")}]`, false);
+          if (inbodyOcrStatus) {
+            inbodyOcrStatus.textContent = `자동 인식 완료 (${filledCount}/4개 입력됨 · ${usedEndpoint}). 수치를 확인 후 저장하세요.`;
+          }
+        } catch (err) {
+          if (inbodyOcrStatus) {
+            inbodyOcrStatus.textContent = `인식 오류: ${err?.message || "네트워크 오류"}`;
+          }
+          setOcrDebug(err?.stack || String(err), true);
+        }
+      });
+
+      // 인바디 기록 저장
+      on($("saveInbodyRecordBtn"), "click", () => {
+        const w = Number($("inbodyWeightInput")?.value);
+        const m = Number($("inbodyMuscleInput")?.value);
+        const fm = Number($("inbodyFatMassInput")?.value);
+        const fp = Number($("inbodyFatPctInput")?.value);
+
+        const validW = Number.isFinite(w) && w > 0 ? w : null;
+        const validM = Number.isFinite(m) && m > 0 ? m : null;
+        const validFm = Number.isFinite(fm) && fm > 0 ? fm : null;
+        const validFp = Number.isFinite(fp) && fp > 0 ? fp : null;
+
+        if (validW == null && validM == null && validFm == null && validFp == null && !pendingInbodyPhotoDataUrl) {
+          showToast("체중, 골격근량, 체지방 중 하나 이상 입력하거나 사진을 첨부하세요.");
+          return;
+        }
+
+        state.inbody.push({
+          id: Date.now() + Math.random(),
+          date: getCurrentDate(),
+          weight: validW,
+          muscle: validM,
+          fatMass: validFm,
+          fatPct: validFp,
+          photo: pendingInbodyPhotoDataUrl || null
+        });
+        saveState();
+        renderInbodyTab();
+        showToast("인바디 기록이 저장되었습니다!");
+      });
+
+      function formatDiffBadge(curr, prev, unit, invertColor = false) {
+        if (curr == null || prev == null) {
+          return `<span class="text-[11px] text-slate-500">비교 데이터 없음</span>`;
+        }
+        const diff = Number((curr - prev).toFixed(1));
+        if (diff === 0) {
+          return `<span class="text-[11px] text-slate-400">직전과 동일 (0${unit})</span>`;
+        }
+        const isPositive = diff > 0;
+        const good = invertColor ? !isPositive : isPositive;
+        const colorClass = good ? "text-emerald-400" : "text-rose-400";
+        return `<span class="text-xs font-bold ${colorClass}">${isPositive ? "+" : ""}${diff}${unit}</span>`;
+      }
+
+      function renderInbodyTab() {
+        const dateTag = $("inbodyDateTag");
+        if (dateTag) dateTag.textContent = getCurrentDate();
+
+        const sorted = state.inbody.slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+        if ($("inbodyTotalCount")) $("inbodyTotalCount").textContent = `총 ${sorted.length}건`;
+
+        const latest = sorted[sorted.length - 1];
+        const prev = sorted[sorted.length - 2];
+        const diffGrid = $("inbodyDiffGrid");
+
+        if (diffGrid) {
+          if (!latest) {
+            diffGrid.innerHTML = `<p class="col-span-2 text-xs text-slate-400 py-2">저장된 인바디 기록이 없습니다.</p>`;
+          } else {
+            const metrics = [
+              { label: "체중", curr: latest.weight, prev: prev?.weight, unit: "kg", invert: false },
+              { label: "골격근량", curr: latest.muscle, prev: prev?.muscle, unit: "kg", invert: false },
+              { label: "체지방량", curr: latest.fatMass, prev: prev?.fatMass, unit: "kg", invert: true },
+              { label: "체지방률", curr: latest.fatPct, prev: prev?.fatPct, unit: "%", invert: true }
+            ];
+            diffGrid.innerHTML = metrics.map((item) => `
+              <div class="inner-surface rounded-xl p-3">
+                <div class="text-xs text-slate-400">${item.label}</div>
+                <div class="text-lg font-extrabold text-white mt-0.5">
+                  ${item.curr != null ? `${item.curr} ${item.unit}` : "-"}
+                </div>
+                <div class="mt-0.5">${formatDiffBadge(item.curr, item.prev, item.unit, item.invert)}</div>
+              </div>
+            `).join("");
+          }
+        }
+
+        const listEl = $("inbodyHistoryList");
+        if (!listEl) return;
+        if (sorted.length === 0) {
+          listEl.innerHTML = `<p class="text-xs text-slate-400 py-2">기록 내역이 없습니다.</p>`;
+          return;
+        }
+
+        listEl.innerHTML = "";
+        sorted.slice().reverse().forEach((rec) => {
+          const row = document.createElement("div");
+          row.className = "inner-surface rounded-xl px-3.5 py-3 flex items-center justify-between gap-2";
+          row.innerHTML = `
+            <div>
+              <div class="text-sm font-bold text-white">
+                ${escapeHtml(rec.date)}
+                ${rec.photo ? `<span class="text-[11px] font-normal text-blue-300 ml-1">· 사진 첨부</span>` : ""}
+              </div>
+              <div class="text-xs text-slate-400 mt-1">
+                체중 ${rec.weight ?? "-"}kg · 골격근 ${rec.muscle ?? "-"}kg · 체지방 ${rec.fatMass ?? "-"}kg (${rec.fatPct ?? "-"}%)
+              </div>
+            </div>
+            <button type="button" class="shrink-0 text-xs px-2.5 py-1.5 rounded-lg border border-rose-500/30 text-rose-300 hover:bg-rose-500/15">
+              삭제
+            </button>
+          `;
+          on(row.querySelector("button"), "click", () => {
+            state.inbody = state.inbody.filter((x) => x.id !== rec.id);
+            saveState();
+            renderInbodyTab();
+          });
+          listEl.appendChild(row);
+        });
+      }
+
+      // =========================================================
+      // 4. 운동 설정하기 (API 키, 프리셋 관리, JSON 백업/복원)
+      // =========================================================
+      const settingSplitSelect = $("settingSplitSelect");
+
+      function renderSettingsTab() {
+        const keyInput = $("geminiApiKeyInput");
+        if (keyInput) keyInput.value = state.geminiApiKey || "";
+
+        const split = settingSplitSelect ? settingSplitSelect.value : "가슴 / 삼두";
+        const chipList = $("settingPresetChipList");
+        if (!chipList) return;
+
+        const list = state.exercises[split] || [];
+        chipList.innerHTML = "";
+        list.forEach((name, idx) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "px-3 py-1.5 rounded-full text-xs font-semibold bg-[#18223d] border border-[#2c3e6b] text-slate-200 hover:border-rose-400 hover:text-rose-200 transition";
+          chip.textContent = `${name} ×`;
+          on(chip, "click", () => {
+            state.exercises[split].splice(idx, 1);
+            saveState();
+            renderAll();
+          });
+          chipList.appendChild(chip);
+        });
+      }
+
+      on(settingSplitSelect, "change", renderSettingsTab);
+
+      on($("addPresetExerciseBtn"), "click", () => {
+        const split = settingSplitSelect ? settingSplitSelect.value : "가슴 / 삼두";
+        const input = $("newPresetExerciseInput");
+        const val = input ? input.value.trim() : "";
+        if (!val) {
+          showToast("추가할 운동 이름을 입력하세요.");
+          return;
+        }
+        if (!Array.isArray(state.exercises[split])) {
+          state.exercises[split] = [];
+        }
+        if (!state.exercises[split].includes(val)) {
+          state.exercises[split].push(val);
+          saveState();
+          renderAll();
+          showToast(`'${val}' 종목이 추가되었습니다.`);
+        } else {
+          showToast("이미 등록된 종목입니다.");
+        }
+        if (input) input.value = "";
+      });
+
+      on($("saveGeminiKeyBtn"), "click", () => {
+        const input = $("geminiApiKeyInput");
+        state.geminiApiKey = input ? input.value.trim() : "";
+        saveState();
+        const status = $("geminiKeyStatusText");
+        if (status) {
+          status.textContent = state.geminiApiKey
+            ? "Gemini API 키가 안전하게 저장되었습니다."
+            : "빈 값이 저장되었습니다.";
+        }
+      });
+
+      on($("clearGeminiKeyBtn"), "click", () => {
+        state.geminiApiKey = "";
+        saveState();
+        if ($("geminiApiKeyInput")) $("geminiApiKeyInput").value = "";
+        if ($("geminiKeyStatusText")) $("geminiKeyStatusText").textContent = "API 키가 삭제되었습니다.";
+      });
+
+      // JSON 백업 내보내기
+      on($("exportJsonBackupBtn"), "click", () => {
+        try {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `workout-backup-${getCurrentDate()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast("JSON 백업 파일을 다운로드했습니다.");
+        } catch (_) {
+          showToast("백업 파일 생성 중 오류가 발생했습니다.");
+        }
+      });
+
+      // JSON 백업 복원
+      const importFileInput = $("importJsonFileInput");
+      on($("importJsonBackupBtn"), "click", () => {
+        if (importFileInput) importFileInput.click();
+      });
+
+      on(importFileInput, "change", (e) => {
+        const file = e.target && e.target.files ? e.target.files[0] : null;
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || "{}"));
+            if (!parsed || typeof parsed !== "object" || (!Array.isArray(parsed.logs) && !Array.isArray(parsed.cardioLogs))) {
+              showToast("올바른 운동 트래커 JSON 백업 파일이 아닙니다.");
+              return;
+            }
+            state = {
+              exercises: migrateExercisesMap(parsed.exercises),
+              logs: Array.isArray(parsed.logs)
+                ? parsed.logs.map((l) => ({ ...l, split: normalizeSplitName(l.split) }))
+                : [],
+              cardioLogs: Array.isArray(parsed.cardioLogs)
+                ? parsed.cardioLogs.map((c) => ({
+                    ...c,
+                    split: c.split && c.split !== "유산소" ? normalizeSplitName(c.split) : "유산소"
+                  }))
+                : [],
+              inbody: Array.isArray(parsed.inbody) ? parsed.inbody : [],
+              geminiApiKey: typeof parsed.geminiApiKey === "string" && parsed.geminiApiKey
+                ? parsed.geminiApiKey
+                : state.geminiApiKey
+            };
+            saveState();
+            renderAll();
+            showToast("백업 데이터를 성공적으로 복원했습니다!");
+          } catch (_) {
+            showToast("JSON 파일을 해석하는 중 오류가 발생했습니다.");
+          } finally {
+            if (importFileInput) importFileInput.value = "";
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // =========================================================
+      // 하단 4탭 전환 로직
+      // =========================================================
+      document.querySelectorAll(".nav-tab-btn").forEach((btn) => {
+        on(btn, "click", () => {
+          const targetTab = btn.getAttribute("data-nav-tab");
+          if (!targetTab) return;
+          activeTab = targetTab;
+
+          document.querySelectorAll(".nav-tab-btn").forEach((b) => {
+            const isCurrent = b.getAttribute("data-nav-tab") === activeTab;
+            b.className = isCurrent
+              ? "nav-tab-btn py-3 px-1 flex flex-col items-center justify-center gap-0.5 text-blue-400 font-bold text-xs transition"
+              : "nav-tab-btn py-3 px-1 flex flex-col items-center justify-center gap-0.5 text-slate-400 font-semibold text-xs transition";
+          });
+
+          ["record", "history", "inbody", "settings"].forEach((tabId) => {
+            const sec = $(`tab-${tabId}`);
+            if (sec) sec.classList.toggle("hidden", tabId !== activeTab);
+          });
+
+          renderAll();
+        });
+      });
+
+      function renderAll() {
+        renderSplitOverviewAndBar();
+        if (selectedSplit || inputMode === "cardio") {
+          updateInputPanelHeader();
+          if (inputMode === "cardio") renderCardioPresets();
+          else renderStrengthPresets();
+        }
+        renderTodayCompletedList();
+        renderHistoryTab();
+        renderInbodyTab();
+        renderSettingsTab();
+      }
+
+      renderAll();
+    });
+  </script>
+</body>
+</html>
