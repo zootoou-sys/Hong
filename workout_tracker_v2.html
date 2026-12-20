@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>운동 &amp; 인바디 트래커 v2</title>
+  <style>
+    :root {
+      --bg: #070c17;
+      --surface: #0f172a;
+      --surface-2: #162238;
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 86px;
+    }
+    .app {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 18px 16px 32px;
+    }
+    .top-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .top-header h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .date-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+    }
+    .date-box input[type="date"] {
+      background: transparent;
+      border: 0;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 600;
+      outline: none;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      margin: 0 0 10px;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .split-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .pill-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .mode-tab {
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mode-tab.active {
+      color: #fff;
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.22);
+    }
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .chip {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+    }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .btn {
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+      margin-top: 10px;
+    }
+    .btn.secondary {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .btn.danger {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fecaca;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      width: auto;
+      padding: 6px 10px;
+      margin-top: 0;
+      font-size: 0.8rem;
+    }
+    .log-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .log-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.96);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      backdrop-filter: blur(10px);
+      z-index: 20;
+    }
+    .nav-btn {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      padding: 12px 6px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nav-btn.active { color: #60a5fa; }
+    .status-msg {
+      margin-top: 8px;
+      font-size: 0.86rem;
+      color: #86efac;
+      min-height: 1.2em;
+    }
+    .status-msg.err { color: #fca5a5; }
+    svg.chart {
+      width: 100%;
+      height: 210px;
+      background: var(--surface-2);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-header">
+      <h1>운동 기록하기</h1>
+      <div class="date-box">
+        <input type="date" id="workoutDate" />
+      </div>
+    </div>
+
+    <!-- Tab 1: Log -->
+    <section id="view-log" class="view active">
+      <div class="split-pills" id="splitPills">
+        <button type="button" class="pill-btn active" data-split="가슴 / 삼두">가슴 / 삼두</button>
+        <button type="button" class="pill-btn" data-split="등 / 이두">등 / 이두</button>
+        <button type="button" class="pill-btn" data-split="하체 / 어깨">하체 / 어깨</button>
+        <button type="button" class="pill-btn" data-split="유산소" id="quickCardioPill">+ 유산소 추가</button>
+      </div>
+
+      <div class="card" id="panelCard">
+        <div class="mode-tabs">
+          <button type="button" class="mode-tab active" id="modeWeightBtn">웨이트 기록</button>
+          <button type="button" class="mode-tab" id="modeCardioBtn">+ 유산소 추가</button>
+        </div>
+
+        <form id="weightForm">
+          <div class="grid-2">
+            <div>
+              <label for="weightName">운동명</label>
+              <input type="text" id="weightName" placeholder="예: 벤치프레스" required />
+            </div>
+            <div>
+              <label for="weightKg">무게 (kg)</label>
+              <input type="number" id="weightKg" step="0.5" min="0" placeholder="60" required />
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <div>
+              <label for="weightReps">횟수</label>
+              <input type="number" id="weightReps" min="1" placeholder="10" required />
+            </div>
+            <div>
+              <label for="weightSets">세트</label>
+              <input type="number" id="weightSets" min="1" placeholder="4" required />
+            </div>
+          </div>
+          <button type="submit" class="btn">웨이트 기록 저장</button>
+        </form>
+
+        <form id="cardioForm" class="hidden">
+          <label>종목 선택</label>
+          <div class="chip-row" id="cardioChips">
+            <button type="button" class="chip active" data-cardio="런닝머신">런닝머신</button>
+            <button type="button" class="chip" data-cardio="인클라인 걷기">인클라인 걷기</button>
+            <button type="button" class="chip" data-cardio="실내 자전거">실내 자전거</button>
+            <button type="button" class="chip" data-cardio="천국의 계단">천국의 계단</button>
+            <button type="button" class="chip" data-cardio="직접 입력">직접 입력</button>
+          </div>
+          <div id="cardioCustomWrap" class="hidden" style="margin-bottom:10px;">
+            <label for="cardioCustomName">직접 입력 종목명</label>
+            <input type="text" id="cardioCustomName" placeholder="예: 로잉머신, 야외 러닝" />
+          </div>
+          <div class="grid-2">
+            <div>
+              <label for="cardioMinutes">운동 시간 (분) *필수</label>
+              <input type="number" id="cardioMinutes" min="1" step="1" placeholder="30" required />
+            </div>
+            <div>
+              <label for="cardioDistance">운동 거리 (km) *선택</label>
+              <input type="number" id="cardioDistance" min="0" step="0.1" placeholder="4.2" />
+            </div>
+          </div>
+          <div style="margin-top:10px;">
+            <label for="cardioIntensity">속도 / 강도 *선택</label>
+            <input type="text" id="cardioIntensity" placeholder="예: 속도 6.5 · 경사 10" />
+          </div>
+          <button type="submit" class="btn">유산소 기록 저장</button>
+        </form>
+        <div class="status-msg" id="logStatus"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">오늘의 완료된 운동</h2>
+        <ul class="log-list" id="todayLogs"></ul>
+      </div>
+    </section>
+
+    <!-- Tab 2: History & Chart -->
+    <section id="view-history" class="view">
+      <div class="card">
+        <h2 class="card-title">종목별 추이 그래프</h2>
+        <div class="grid-2" style="margin-bottom:12px;">
+          <div>
+            <label for="chartMetricSelect">종목 / 지표 선택</label>
+            <select id="chartMetricSelect"></select>
+          </div>
+          <div>
+            <label>단위</label>
+            <input type="text" id="chartUnitLabel" readonly value="kg (웨이트) / 분 (유산소)" />
+          </div>
+        </div>
+        <svg id="trendChart" class="chart" viewBox="0 0 640 210" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="card">
+        <h2 class="card-title">전체 기록 내역</h2>
+        <ul class="log-list" id="allLogs"></ul>
+      </div>
+    </section>
+
+    <!-- Tab 3: InBody & OCR -->
+    <section id="view-inbody" class="view">
+      <div class="card">
+        <h2 class="card-title">인바디 기록 &amp; 사진 자동 인식</h2>
+        <div class="grid-2">
+          <div>
+            <label for="inbodyWeight">체중 (kg)</label>
+            <input type="number" id="inbodyWeight" step="0.1" placeholder="72.5" />
+          </div>
+          <div>
+            <label for="inbodyMuscle">골격근량 (kg)</label>
+            <input type="number" id="inbodyMuscle" step="0.1" placeholder="34.2" />
+          </div>
+          <div>
+            <label for="inbodyFatMass">체지방량 (kg)</label>
+            <input type="number" id="inbodyFatMass" step="0.1" placeholder="12.4" />
+          </div>
+          <div>
+            <label for="inbodyFatPct">체지방률 (%)</label>
+            <input type="number" id="inbodyFatPct" step="0.1" placeholder="17.1" />
+          </div>
+        </div>
+        <button type="button" class="btn" id="saveInbodyBtn">인바디 저장</button>
+        <hr style="border:0;border-top:1px solid var(--border);margin:14px 0;" />
+        <label for="inbodyFile">인바디 사진 선택</label>
+        <input type="file" id="inbodyFile" accept="image/*" />
+        <button type="button" class="btn secondary" id="ocrBtn">사진 자동 인식 (Gemini)</button>
+        <div class="status-msg" id="ocrStatus"></div>
+      </div>
+      <div class="card">
+        <h2 class="card-title">인바디 기록 목록</h2>
+        <ul class="log-list" id="inbodyList"></ul>
+      </div>
+    </section>
+
+    <!-- Tab 4: Settings & Backup -->
+    <section id="view-settings" class="view">
+      <div class="card">
+        <h2 class="card-title">Gemini API 키 설정</h2>
+        <label for="apiKeyInput">API 키 (로컬 기기 localStorage에만 저장)</label>
+        <input type="password" id="apiKeyInput" placeholder="AIza... 또는 AQ..." autocomplete="off" />
+        <button type="button" class="btn" id="saveApiKeyBtn">API 키 저장</button>
+        <div class="status-msg" id="settingsStatus"></div>
+      </div>
+      <div class="card">
+        <h2 class="card-title">JSON 백업 / 복원</h2>
+        <p class="muted">기기 이동 시 운동·유산소·인바디 기록을 JSON 파일로 내보내거나 불러올 수 있습니다.</p>
+        <div class="grid-2">
+          <button type="button" class="btn secondary" id="exportJsonBtn">JSON 백업 내보내기</button>
+          <button type="button" class="btn secondary" id="importJsonBtn">JSON 백업 불러오기</button>
+        </div>
+        <input type="file" id="importJsonFile" accept="application/json,.json" class="hidden" />
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav" aria-label="하단 메뉴">
+    <button type="button" class="nav-btn active" data-view="view-log">운동 기록하기</button>
+    <button type="button" class="nav-btn" data-view="view-history">운동 기록보기</button>
+    <button type="button" class="nav-btn" data-view="view-inbody">인바디</button>
+    <button type="button" class="nav-btn" data-view="view-settings">운동 설정하기</button>
+  </nav>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "workout_tracker_v2_data";
+      const API_KEY_STORAGE = "workout_tracker_v2_gemini_key";
+
+      const state = loadState();
+      let currentSplit = "가슴 / 삼두";
+      let currentMode = "weight";
+      let selectedCardioPreset = "런닝머신";
+
+      const $ = (id) => document.getElementById(id);
+
+      function defaultState() {
+        return { workouts: [], inbody: [] };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          return {
+            workouts: Array.isArray(parsed.workouts) ? parsed.workouts : [],
+            inbody: Array.isArray(parsed.inbody) ? parsed.inbody : []
+          };
+        } catch (_) {
+          return defaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
+      }
+
+      function setStatus(id, msg, isErr) {
+        const el = $(id);
+        if (!el) return;
+        el.textContent = msg || "";
+        el.classList.toggle("err", Boolean(isErr));
+      }
+
+      function todayStr() {
+        const d = new Date();
+        const off = d.getTimezoneOffset() * 60000;
+        return new Date(d.getTime() - off).toISOString().slice(0, 10);
+      }
+
+      function setMode(mode) {
+        currentMode = mode;
+        const wForm = $("weightForm");
+        const cForm = $("cardioForm");
+        const wBtn = $("modeWeightBtn");
+        const cBtn = $("modeCardioBtn");
+        if (wForm) wForm.classList.toggle("hidden", mode !== "weight");
+        if (cForm) cForm.classList.toggle("hidden", mode !== "cardio");
+        if (wBtn) wBtn.classList.toggle("active", mode === "weight");
+        if (cBtn) cBtn.classList.toggle("active", mode === "cardio");
+      }
+
+      function setSplit(split) {
+        currentSplit = split;
+        document.querySelectorAll("#splitPills .pill-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.split === split);
+        });
+        if (split === "유산소") {
+          setMode("cardio");
+        }
+      }
+
+      function formatWorkoutLine(item) {
+        if (item.type === "cardio") {
+          const parts = [item.name, `${item.minutes}분`];
+          if (item.distance) parts.push(`${item.distance}km`);
+          if (item.intensity) parts.push(item.intensity);
+          return `[유산소] ${parts.join(" · ")}`;
+        }
+        return `[${item.split}] ${item.name} · ${item.weight}kg × ${item.reps}회 × ${item.sets}세트`;
+      }
+
+      function renderTodayLogs() {
+        const ul = $("todayLogs");
+        const dateVal = ($("workoutDate") && $("workoutDate").value) || todayStr();
+        if (!ul) return;
+        const items = state.workouts.filter((w) => w.date === dateVal);
+        ul.innerHTML = "";
+        if (!items.length) {
+          ul.innerHTML = '<li class="muted">선택한 날짜에 기록된 운동이 없습니다.</li>';
+          return;
+        }
+        items.forEach((item) => {
+          const li = document.createElement("li");
+          li.className = "log-item";
+          const span = document.createElement("span");
+          span.textContent = formatWorkoutLine(item);
+          const del = document.createElement("button");
+          del.type = "button";
+          del.className = "btn danger";
+          del.textContent = "삭제";
+          del.addEventListener("click", () => {
+            state.workouts = state.workouts.filter((x) => x.id !== item.id);
+            saveState();
+            renderAll();
+          });
+          li.append(span, del);
+          ul.appendChild(li);
+        });
+      }
+
+      function renderHistoryAndChart() {
+        const select = $("chartMetricSelect");
+        const allUl = $("allLogs");
+        const svg = $("trendChart");
+        if (!select || !allUl || !svg) return;
+
+        const prev = select.value;
+        const metrics = new Map();
+        state.workouts.forEach((w) => {
+          const key = w.type === "cardio" ? `cardio:${w.name}` : `weight:${w.name}`;
+          const label = w.type === "cardio" ? `[유산소] ${w.name} (분)` : `[웨이트] ${w.name} (kg)`;
+          metrics.set(key, label);
+        });
+
+        select.innerHTML = "";
+        if (!metrics.size) {
+          const opt = document.createElement("option");
+          opt.value = "";
+          opt.textContent = "기록이 없습니다";
+          select.appendChild(opt);
+          svg.innerHTML = "";
+          allUl.innerHTML = '<li class="muted">아직 저장된 운동 기록이 없습니다.</li>';
+          return;
+        }
+
+        metrics.forEach((label, key) => {
+          const opt = document.createElement("option");
+          opt.value = key;
+          opt.textContent = label;
+          select.appendChild(opt);
+        });
+        if (prev && metrics.has(prev)) select.value = prev;
+
+        const selectedKey = select.value;
+        const [kind, name] = selectedKey.split(":");
+        const series = state.workouts
+          .filter((w) => (kind === "cardio" ? w.type === "cardio" : w.type !== "cardio") && w.name === name)
+          .sort((a, b) => a.date.localeCompare(b.date))
+          .map((w) => ({ date: w.date, val: kind === "cardio" ? Number(w.minutes) : Number(w.weight) }));
+
+        drawSvgChart(svg, series, kind === "cardio" ? "분" : "kg");
+
+        allUl.innerHTML = "";
+        [...state.workouts]
+          .sort((a, b) => b.date.localeCompare(a.date))
+          .forEach((w) => {
+            const li = document.createElement("li");
+            li.className = "log-item";
+            li.textContent = `${w.date} · ${formatWorkoutLine(w)}`;
+            allUl.appendChild(li);
+          });
+      }
+
+      function drawSvgChart(svg, series, unit) {
+        svg.innerHTML = "";
+        if (!series.length) return;
+        const W = 640, H = 210, padX = 48, padY = 26;
+        const vals = series.map((s) => s.val);
+        const minV = Math.min(...vals);
+        const maxV = Math.max(...vals);
+        const span = maxV - minV || 1;
+
+        const pts = series.map((s, i) => {
+          const x = series.length === 1 ? W / 2 : padX + (i / (series.length - 1)) * (W - padX * 2);
+          const y = H - padY - ((s.val - minV) / span) * (H - padY * 2);
+          return { x, y, ...s };
+        });
+
+        const poly = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+        poly.setAttribute("fill", "none");
+        poly.setAttribute("stroke", "#3b82f6");
+        poly.setAttribute("stroke-width", "3");
+        poly.setAttribute("points", pts.map((p) => `${p.x},${p.y}`).join(" "));
+        svg.appendChild(poly);
+
+        pts.forEach((p) => {
+          const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          c.setAttribute("cx", p.x);
+          c.setAttribute("cy", p.y);
+          c.setAttribute("r", "4.5");
+          c.setAttribute("fill", "#60a5fa");
+          svg.appendChild(c);
+
+          const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          t.setAttribute("x", p.x);
+          t.setAttribute("y", Math.max(14, p.y - 9));
+          t.setAttribute("fill", "#e2e8f0");
+          t.setAttribute("font-size", "11");
+          t.setAttribute("text-anchor", "middle");
+          t.textContent = `${p.val}${unit}`;
+          svg.appendChild(t);
+        });
+      }
+
+      function renderInbody() {
+        const list = $("inbodyList");
+        if (!list) return;
+        list.innerHTML = "";
+        if (!state.inbody.length) {
+          list.innerHTML = '<li class="muted">저장된 인바디 기록이 없습니다.</li>';
+          return;
+        }
+        [...state.inbody].reverse().forEach((row) => {
+          const li = document.createElement("li");
+          li.className = "log-item";
+          li.textContent = `${row.date} · 체중 ${row.weight || "-"}kg · 골격근 ${row.muscle || "-"}kg · 체지방 ${row.fatMass || "-"}kg (${row.fatPct || "-"}%)`;
+          list.appendChild(li);
+        });
+      }
+
+      function renderAll() {
+        renderTodayLogs();
+        renderHistoryAndChart();
+        renderInbody();
+      }
+
+      function extractNumbersFromText(text) {
+        const out = {};
+        const pick = (patterns) => {
+          for (const re of patterns) {
+            const m = text.match(re);
+            if (m && m[1]) return m[1];
+          }
+          return "";
+        };
+        out.weight = pick([/체중[^\d]{0,12}(\d+(?:\.\d+)?)/, /weight[^\d]{0,12}(\d+(?:\.\d+)?)/i]);
+        out.muscle = pick([/골격근량[^\d]{0,12}(\d+(?:\.\d+)?)/, /skeletal muscle[^\d]{0,12}(\d+(?:\.\d+)?)/i]);
+        out.fatMass = pick([/체지방량[^\d]{0,12}(\d+(?:\.\d+)?)/, /body fat mass[^\d]{0,12}(\d+(?:\.\d+)?)/i]);
+        out.fatPct = pick([/체지방률[^\d]{0,12}(\d+(?:\.\d+)?)/, /percent body fat[^\d]{0,12}(\d+(?:\.\d+)?)/i]);
+        return out;
+      }
+
+      function collectStrings(node, acc) {
+        if (!node) return;
+        if (typeof node === "string") { acc.push(node); return; }
+        if (Array.isArray(node)) { node.forEach((x) => collectStrings(x, acc)); return; }
+        if (typeof node === "object") Object.values(node).forEach((v) => collectStrings(v, acc));
+      }
+
+      async function runGeminiOcr() {
+        const fileInput = $("inbodyFile");
+        const apiKey = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
+        if (!apiKey) {
+          setStatus("ocrStatus", "운동 설정하기 탭에서 Gemini API 키를 먼저 저장하세요.", true);
+          return;
+        }
+        const file = fileInput && fileInput.files && fileInput.files[0];
+        if (!file) {
+          setStatus("ocrStatus", "인바디 사진을 먼저 선택하세요.", true);
+          return;
+        }
+
+        setStatus("ocrStatus", "인바디 사진 인식 중...", false);
+        const base64 = await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(String(r.result).split(",")[1] || "");
+          r.onerror = reject;
+          r.readAsDataURL(file);
+        });
+
+        const prompt = "Extract InBody metrics as JSON with keys: weight, muscle, fatMass, fatPct (numbers only).";
+        let textBlob = "";
+
+        try {
+          const res = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+            body: JSON.stringify({
+              model: "gemini-3.5-flash-lite",
+              input: [
+                { type: "text", text: prompt },
+                { type: "image", data: base64, mime_type: file.type || "image/jpeg" }
+              ]
+            })
+          });
+          const data = await res.json();
+          const strings = [];
+          collectStrings(data, strings);
+          textBlob = strings.join("
+");
+        } catch (_) {}
+
+        if (!textBlob) {
+          const res2 = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: prompt },
+                  { inline_data: { mime_type: file.type || "image/jpeg", data: base64 } }
+                ]
+              }]
+            })
+          });
+          const data2 = await res2.json();
+          const strings2 = [];
+          collectStrings(data2, strings2);
+          textBlob = strings2.join("
+");
+        }
+
+        let parsed = {};
+        try {
+          const jsonMatch = textBlob.match(/\{[\s\S]*\}/);
+          if (jsonMatch) parsed = JSON.parse(jsonMatch[0]);
+        } catch (_) {}
+        const fallback = extractNumbersFromText(textBlob);
+        const vals = {
+          weight: parsed.weight || fallback.weight || "",
+          muscle: parsed.muscle || fallback.muscle || "",
+          fatMass: parsed.fatMass || fallback.fatMass || "",
+          fatPct: parsed.fatPct || fallback.fatPct || ""
+        };
+        if ($("inbodyWeight")) $("inbodyWeight").value = vals.weight;
+        if ($("inbodyMuscle")) $("inbodyMuscle").value = vals.muscle;
+        if ($("inbodyFatMass")) $("inbodyFatMass").value = vals.fatMass;
+        if ($("inbodyFatPct")) $("inbodyFatPct").value = vals.fatPct;
+
+        const count = Object.values(vals).filter(Boolean).length;
+        setStatus("ocrStatus", `인식 완료 (${count}/4 항목 채움)`, count === 0);
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        if ($("workoutDate")) $("workoutDate").value = todayStr();
+        if ($("apiKeyInput")) $("apiKeyInput").value = localStorage.getItem(API_KEY_STORAGE) || "";
+
+        document.querySelectorAll(".nav-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const target = btn.dataset.view;
+            document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === target));
+            document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
+            renderAll();
+          });
+        });
+
+        document.querySelectorAll("#splitPills .pill-btn").forEach((btn) => {
+          btn.addEventListener("click", () => setSplit(btn.dataset.split));
+        });
+
+        if ($("modeWeightBtn")) $("modeWeightBtn").addEventListener("click", () => setMode("weight"));
+        if ($("modeCardioBtn")) $("modeCardioBtn").addEventListener("click", () => setMode("cardio"));
+        if ($("workoutDate")) $("workoutDate").addEventListener("change", renderTodayLogs);
+        if ($("chartMetricSelect")) $("chartMetricSelect").addEventListener("change", renderHistoryAndChart);
+
+        document.querySelectorAll("#cardioChips .chip").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            selectedCardioPreset = chip.dataset.cardio;
+            document.querySelectorAll("#cardioChips .chip").forEach((c) => c.classList.toggle("active", c === chip));
+            const wrap = $("cardioCustomWrap");
+            if (wrap) wrap.classList.toggle("hidden", selectedCardioPreset !== "직접 입력");
+          });
+        });
+
+        if ($("weightForm")) {
+          $("weightForm").addEventListener("submit", (e) => {
+            e.preventDefault();
+            const name = ($("weightName").value || "").trim();
+            const weight = Number($("weightKg").value);
+            const reps = Number($("weightReps").value);
+            const sets = Number($("weightSets").value);
+            if (!name || !weight || !reps || !sets) return;
+            state.workouts.push({
+              id: Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+              type: "weight",
+              split: currentSplit === "유산소" ? "가슴 / 삼두" : currentSplit,
+              date: $("workoutDate").value || todayStr(),
+              name, weight, reps, sets
+            });
+            saveState();
+            $("weightForm").reset();
+            setStatus("logStatus", "웨이트 기록이 저장되었습니다.", false);
+            renderAll();
+          });
+        }
+
+        if ($("cardioForm")) {
+          $("cardioForm").addEventListener("submit", (e) => {
+            e.preventDefault();
+            const name = selectedCardioPreset === "직접 입력"
+              ? (($("cardioCustomName") && $("cardioCustomName").value) || "").trim()
+              : selectedCardioPreset;
+            const minutes = Number($("cardioMinutes").value);
+            const distance = ($("cardioDistance").value || "").trim();
+            const intensity = ($("cardioIntensity").value || "").trim();
+            if (!name || !minutes) {
+              setStatus("logStatus", "유산소 종목과 시간(분)을 입력하세요.", true);
+              return;
+            }
+            state.workouts.push({
+              id: Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+              type: "cardio",
+              split: currentSplit,
+              date: $("workoutDate").value || todayStr(),
+              name, minutes, distance, intensity
+            });
+            saveState();
+            $("cardioForm").reset();
+            setStatus("logStatus", "유산소 기록이 저장되었습니다.", false);
+            renderAll();
+          });
+        }
+
+        if ($("saveInbodyBtn")) {
+          $("saveInbodyBtn").addEventListener("click", () => {
+            state.inbody.push({
+              id: Date.now(),
+              date: ($("workoutDate") && $("workoutDate").value) || todayStr(),
+              weight: ($("inbodyWeight") && $("inbodyWeight").value) || "",
+              muscle: ($("inbodyMuscle") && $("inbodyMuscle").value) || "",
+              fatMass: ($("inbodyFatMass") && $("inbodyFatMass").value) || "",
+              fatPct: ($("inbodyFatPct") && $("inbodyFatPct").value) || ""
+            });
+            saveState();
+            renderInbody();
+          });
+        }
+
+        if ($("ocrBtn")) $("ocrBtn").addEventListener("click", runGeminiOcr);
+
+        if ($("saveApiKeyBtn")) {
+          $("saveApiKeyBtn").addEventListener("click", () => {
+            const k = (($("apiKeyInput") && $("apiKeyInput").value) || "").trim();
+            localStorage.setItem(API_KEY_STORAGE, k);
+            setStatus("settingsStatus", "API 키가 이 기기에 저장되었습니다.", false);
+          });
+        }
+
+        if ($("exportJsonBtn")) {
+          $("exportJsonBtn").addEventListener("click", () => {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `workout_tracker_backup_${todayStr()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+          });
+        }
+
+        if ($("importJsonBtn") && $("importJsonFile")) {
+          $("importJsonBtn").addEventListener("click", () => $("importJsonFile").click());
+          $("importJsonFile").addEventListener("change", (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = () => {
+              try {
+                const parsed = JSON.parse(String(r.result));
+                state.workouts = Array.isArray(parsed.workouts) ? parsed.workouts : [];
+                state.inbody = Array.isArray(parsed.inbody) ? parsed.inbody : [];
+                saveState();
+                renderAll();
+                setStatus("settingsStatus", "백업 데이터를 복원했습니다.", false);
+              } catch (_) {
+                setStatus("settingsStatus", "올바른 JSON 백업 파일이 아닙니다.", true);
+              }
+            };
+            r.readAsText(f);
+          });
+        }
+
+        renderAll();
+      });
+    })();
+  </script>
+</body>
+</html>
