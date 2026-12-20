@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>운동 기록하기 · 인바디 트래커 미리보기</title>
+  <style>
+    :root {
+      --bg: #070c17;
+      --surface: #0f172a;
+      --surface-2: #152036;
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --nav-h: 76px;
+      --galaxy-nav-h: 68px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    /* Fixed 4-tab navigation bar sitting cleanly ABOVE the Galaxy bottom navigation bar */
+    #main-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: auto;
+      bottom: calc(var(--galaxy-nav-h) + env(safe-area-inset-bottom));
+      z-index: 2147483646;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      height: var(--nav-h);
+      padding: 6px 6px 8px;
+      background: rgba(11, 18, 34, 0.98);
+      border-top: 1px solid rgba(148, 163, 184, 0.28);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      backdrop-filter: blur(12px);
+      pointer-events: auto;
+      transition: bottom 0.16s ease;
+    }
+
+    .nav-tab {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 2px;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.15;
+      cursor: pointer;
+      touch-action: manipulation;
+      border-radius: 12px;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+
+    .nav-tab svg {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .nav-tab[aria-selected="true"] {
+      color: #60a5fa;
+      background: rgba(59, 130, 246, 0.16);
+    }
+
+    /* Simulated Galaxy bottom bar (|||  O  <) for preview verification */
+    #galaxy-nav-sim {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: calc(var(--galaxy-nav-h) + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      z-index: 2147483647;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      background: rgba(2, 6, 15, 0.98);
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+      color: #cbd5e1;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      user-select: none;
+    }
+
+    body.hide-galaxy-sim #galaxy-nav-sim {
+      display: none;
+    }
+
+    /* Reserve space at the bottom so cards never sit behind #main-nav or #galaxy-nav-sim */
+    #app-main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: calc(env(safe-area-inset-top) + 14px) 16px calc(var(--nav-h) + var(--galaxy-nav-h) + env(safe-area-inset-bottom) + 32px);
+      transition: padding-bottom 0.16s ease;
+    }
+
+    .preview-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .preview-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .preview-pill {
+      background: var(--surface-2);
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .preview-pill.active {
+      background: #2563eb;
+      border-color: #60a5fa;
+      color: #fff;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .header-title {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .header-sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .date-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      border-radius: 16px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      color: #e2e8f0;
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .surface-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .card-desc {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .set-badge {
+      background: rgba(37, 99, 235, 0.28);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      color: #bfdbfe;
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .part-card {
+      width: 100%;
+      text-align: left;
+      border-radius: 18px;
+      padding: 18px 20px;
+      margin-bottom: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.12s ease;
+    }
+
+    .part-card:active {
+      transform: scale(0.99);
+    }
+
+    .part-card.chest {
+      background: linear-gradient(135deg, #172554 0%, #1e3a8a 100%);
+    }
+
+    .part-card.back {
+      background: linear-gradient(135deg, #064e3b 0%, #0f766e 100%);
+    }
+
+    .part-card.legs {
+      background: linear-gradient(135deg, #451a03 0%, #78350f 100%);
+    }
+
+    .part-card-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff;
+      margin: 0 0 6px;
+    }
+
+    .part-card-meta {
+      font-size: 13.5px;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .log-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(21, 32, 54, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-top: 10px;
+      font-size: 13.5px;
+    }
+
+    .del-btn {
+      flex-shrink: 0;
+      background: rgba(127, 29, 29, 0.45);
+      color: #fecaca;
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    input, textarea {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 14px;
+    }
+
+    .primary-btn {
+      margin-top: 10px;
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .toast {
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: #93c5fd;
+      min-height: 18px;
+    }
+  </style>
+</head>
+<body>
+  <main id="app-main">
+    <div class="preview-bar" id="preview-bar">
+      <span>갤럭시 하단 바 간격 테스트</span>
+      <div class="preview-controls" id="galaxy-height-controls">
+        <button type="button" class="preview-pill" data-gh="0">0px</button>
+        <button type="button" class="preview-pill" data-gh="48">48px</button>
+        <button type="button" class="preview-pill active" data-gh="68">68px</button>
+        <button type="button" class="preview-pill" data-gh="84">84px</button>
+        <button type="button" class="preview-pill" id="btn-toggle-galaxy-sim">바 숨기기</button>
+      </div>
+    </div>
+
+    <section id="panel-log" class="panel active" data-tab="log">
+      <div class="header-row">
+        <div>
+          <h1 class="header-title">운동 기록하기</h1>
+          <p class="header-sub">웨이트 · 유산소 · 인바디 트래커</p>
+        </div>
+        <div class="date-pill">
+          <span>2026. 12. 20.</span>
+          <span aria-hidden="true">📅</span>
+        </div>
+      </div>
+
+      <div class="surface-card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">오늘의 운동 부위 선택</h2>
+            <p class="card-desc">부위를 눌러 웨이트 또는 유산소를 바로 기록하세요.</p>
+          </div>
+          <div class="set-badge" id="total-sets-badge">오늘 11세트</div>
+        </div>
+
+        <button type="button" class="part-card chest" data-select-part="chest">
+          <p class="part-card-title">가슴 / 삼두</p>
+          <div class="part-card-meta" id="meta-chest">종목 5개 · 오늘 0세트</div>
+        </button>
+
+        <button type="button" class="part-card back" data-select-part="back">
+          <p class="part-card-title">등 / 이두</p>
+          <div class="part-card-meta" id="meta-back">종목 5개 · 오늘 11세트</div>
+        </button>
+
+        <button type="button" class="part-card legs" data-select-part="legs">
+          <p class="part-card-title">하체 / 어깨</p>
+          <div class="part-card-meta" id="meta-legs">종목 5개 · 오늘 0세트</div>
+        </button>
+
+        <div class="form-grid">
+          <input id="ex-name" type="text" placeholder="종목명 (예: 벤치프레스)" />
+          <input id="ex-weight" type="number" step="0.5" value="60" placeholder="무게 (kg)" />
+          <input id="ex-reps" type="number" min="1" value="10" placeholder="횟수" />
+          <input id="ex-sets" type="number" min="1" value="4" placeholder="세트" />
+        </div>
+        <button type="button" class="primary-btn" id="btn-add-ex">선택 부위에 기록 추가</button>
+        <div class="toast" id="log-toast"></div>
+      </div>
+
+      <div class="surface-card">
+        <div class="card-head" style="margin-bottom: 6px;">
+          <h2 class="card-title">오늘의 완료된 운동</h2>
+          <span id="today-summary" style="color: var(--muted); font-size: 13.5px;">총 3건 · 11세트</span>
+        </div>
+        <div id="today-list"></div>
+      </div>
+    </section>
+
+    <section id="panel-history" class="panel" data-tab="history">
+      <div class="surface-card">
+        <h2 class="card-title">운동 기록보기</h2>
+        <p class="card-desc">저장된 운동 기록을 한눈에 확인합니다.</p>
+        <div id="history-list" style="margin-top: 10px;"></div>
+      </div>
+    </section>
+
+    <section id="panel-inbody" class="panel" data-tab="inbody">
+      <div class="surface-card">
+        <h2 class="card-title">인바디</h2>
+        <div class="form-grid">
+          <input id="inbody-weight" type="number" step="0.1" placeholder="체중 (kg)" />
+          <input id="inbody-fat" type="number" step="0.1" placeholder="체지방률 (%)" />
+        </div>
+        <button type="button" class="primary-btn" id="btn-save-inbody">인바디 저장</button>
+        <div id="inbody-list" style="margin-top: 10px;"></div>
+      </div>
+    </section>
+
+    <section id="panel-settings" class="panel" data-tab="settings">
+      <div class="surface-card">
+        <h2 class="card-title">운동 설정하기</h2>
+        <div class="form-grid">
+          <button type="button" class="primary-btn" id="btn-export-json" style="margin-top:0;">JSON 내보내기</button>
+          <button type="button" class="primary-btn" id="btn-reset-sample" style="margin-top:0; background:#334155;">샘플 데이터 복원</button>
+        </div>
+        <textarea id="json-box" rows="6" style="margin-top:10px;" placeholder="백업 JSON이 여기에 표시됩니다."></textarea>
+      </div>
+    </section>
+  </main>
+
+  <nav id="main-nav" aria-label="하단 메뉴">
+    <button type="button" class="nav-tab" data-tab="log" aria-selected="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6.5 6.5h11M6.5 17.5h11M4 9v6M20 9v6M6.5 6.5v11M17.5 6.5v11M12 6.5v11" />
+      </svg>
+      <span>운동 기록하기</span>
+    </button>
+    <button type="button" class="nav-tab" data-tab="history" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 3v18h18" />
+        <path d="m7 14 4-4 3 3 5-6" />
+      </svg>
+      <span>운동 기록보기</span>
+    </button>
+    <button type="button" class="nav-tab" data-tab="inbody" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="3" width="16" height="18" rx="2" />
+        <path d="M8 17v-4M12 17V9M16 17v-6" />
+      </svg>
+      <span>인바디</span>
+    </button>
+    <button type="button" class="nav-tab" data-tab="settings" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+      </svg>
+      <span>운동 설정하기</span>
+    </button>
+  </nav>
+
+  <div id="galaxy-nav-sim" aria-hidden="true">
+    <span>|||</span>
+    <span>O</span>
+    <span>&lt;</span>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "workout_tracker_v2_data";
+      const PART_LABELS = { chest: "가슴", back: "등", legs: "하체" };
+      const SAMPLE_WORKOUTS = [
+        { id: "s1", part: "back", name: "호이스트 렛풀다운", weight: 48, reps: 12, sets: 4 },
+        { id: "s2", part: "back", name: "턱걸이머신", weight: 55, reps: 10, sets: 3 },
+        { id: "s3", part: "back", name: "투암케이블로우", weight: 67, reps: 12, sets: 4 }
+      ];
+
+      let selectedPart = "back";
+
+      function readState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              workouts: Array.isArray(parsed.workouts) ? parsed.workouts : SAMPLE_WORKOUTS.slice(),
+              inbody: Array.isArray(parsed.inbody) ? parsed.inbody : []
+            };
+          }
+        } catch (_) {}
+        return { workouts: SAMPLE_WORKOUTS.slice(), inbody: [] };
+      }
+
+      function writeState(state) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
+      }
+
+      function switchTab(tab) {
+        document.querySelectorAll("#main-nav .nav-tab").forEach((btn) => {
+          btn.setAttribute("aria-selected", String(btn.dataset.tab === tab));
+        });
+        document.querySelectorAll(".panel").forEach((panel) => {
+          panel.classList.toggle("active", panel.dataset.tab === tab);
+        });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function render() {
+        const state = readState();
+        const sets = { chest: 0, back: 0, legs: 0 };
+        let totalSets = 0;
+
+        state.workouts.forEach((w) => {
+          const s = Number(w.sets || 0);
+          totalSets += s;
+          if (sets[w.part] !== undefined) sets[w.part] += s;
+        });
+
+        document.getElementById("total-sets-badge").textContent = `오늘 ${totalSets}세트`;
+        document.getElementById("meta-chest").textContent = `종목 5개 · 오늘 ${sets.chest}세트`;
+        document.getElementById("meta-back").textContent = `종목 5개 · 오늘 ${sets.back}세트`;
+        document.getElementById("meta-legs").textContent = `종목 5개 · 오늘 ${sets.legs}세트`;
+        document.getElementById("today-summary").textContent = `총 ${state.workouts.length}건 · ${totalSets}세트`;
+
+        const rowsHtml = state.workouts.length
+          ? state.workouts
+              .slice()
+              .reverse()
+              .map(
+                (w) => `
+                  <div class="log-row">
+                    <span><strong style="color:#60a5fa;">• [${PART_LABELS[w.part] || w.part}]</strong> ${w.name} · ${w.weight}kg × ${w.reps}회 × ${w.sets}세트</span>
+                    <button type="button" class="del-btn" data-delete-id="${w.id}">삭제</button>
+                  </div>
+                `
+              )
+              .join("")
+          : `<div style="color: var(--muted); font-size: 13.5px; margin-top: 8px;">아직 완료된 운동 기록이 없습니다.</div>`;
+
+        document.getElementById("today-list").innerHTML = rowsHtml;
+        document.getElementById("history-list").innerHTML = rowsHtml;
+
+        const inbodyHtml = state.inbody.length
+          ? state.inbody
+              .slice()
+              .reverse()
+              .map((i) => `<div class="log-row"><span>체중 ${i.weight || "-"}kg</span><span>체지방률 ${i.fat || "-"}%</span></div>`)
+              .join("")
+          : `<div style="color: var(--muted); font-size: 13.5px; margin-top: 8px;">인바디 기록이 없습니다.</div>`;
+        document.getElementById("inbody-list").innerHTML = inbodyHtml;
+      }
+
+      document.getElementById("main-nav").addEventListener("click", (e) => {
+        const btn = e.target.closest(".nav-tab");
+        if (!btn) return;
+        switchTab(btn.dataset.tab);
+      });
+
+      document.querySelectorAll(".part-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          selectedPart = card.dataset.selectPart;
+          document.getElementById("log-toast").textContent = `선택된 부위: ${PART_LABELS[selectedPart]}`;
+          document.getElementById("ex-name").focus();
+        });
+      });
+
+      document.getElementById("btn-add-ex").addEventListener("click", () => {
+        const state = readState();
+        const name = (document.getElementById("ex-name").value || "").trim() || `${PART_LABELS[selectedPart]} 운동`;
+        state.workouts.push({
+          id: "w_" + Date.now(),
+          part: selectedPart,
+          name,
+          weight: Number(document.getElementById("ex-weight").value || 0),
+          reps: Number(document.getElementById("ex-reps").value || 0),
+          sets: Math.max(1, Number(document.getElementById("ex-sets").value || 1))
+        });
+        writeState(state);
+        render();
+        document.getElementById("log-toast").textContent = `'${name}' 기록이 추가되었습니다.`;
+      });
+
+      function handleDeleteClick(e) {
+        const delBtn = e.target.closest("[data-delete-id]");
+        if (!delBtn) return;
+        const id = delBtn.dataset.deleteId;
+        const state = readState();
+        state.workouts = state.workouts.filter((w) => w.id !== id);
+        writeState(state);
+        render();
+      }
+
+      document.getElementById("today-list").addEventListener("click", handleDeleteClick);
+      document.getElementById("history-list").addEventListener("click", handleDeleteClick);
+
+      document.getElementById("btn-save-inbody").addEventListener("click", () => {
+        const state = readState();
+        state.inbody.push({
+          weight: document.getElementById("inbody-weight").value,
+          fat: document.getElementById("inbody-fat").value
+        });
+        writeState(state);
+        render();
+      });
+
+      document.getElementById("btn-export-json").addEventListener("click", () => {
+        document.getElementById("json-box").value = JSON.stringify(readState(), null, 2);
+      });
+
+      document.getElementById("btn-reset-sample").addEventListener("click", () => {
+        const state = { workouts: SAMPLE_WORKOUTS.slice(), inbody: readState().inbody };
+        writeState(state);
+        render();
+      });
+
+      document.getElementById("galaxy-height-controls").addEventListener("click", (e) => {
+        const pill = e.target.closest("[data-gh]");
+        if (!pill) return;
+        const gh = Number(pill.dataset.gh || 0);
+        document.documentElement.style.setProperty("--galaxy-nav-h", gh + "px");
+        document.querySelectorAll("#galaxy-height-controls [data-gh]").forEach((p) => {
+          p.classList.toggle("active", p === pill);
+        });
+      });
+
+      const toggleSimBtn = document.getElementById("btn-toggle-galaxy-sim");
+      toggleSimBtn.addEventListener("click", () => {
+        const hidden = document.body.classList.toggle("hide-galaxy-sim");
+        toggleSimBtn.textContent = hidden ? "바 보이기" : "바 숨기기";
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
