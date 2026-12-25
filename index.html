@@ -80,7 +80,6 @@
         <input
           type="date"
           id="dateInput"
-          value="2026-12-20"
           aria-label="운동 날짜 선택"
           class="bg-[#11182c] border border-[#2c3e6b] text-slate-100 text-sm font-semibold rounded-xl px-3 py-2 focus:outline-none focus:border-blue-400"
         />
@@ -453,7 +452,7 @@
             <p class="text-xs text-slate-400 mt-0.5">결과지 사진을 올리거나 수치를 직접 입력해 저장하세요.</p>
           </div>
           <span id="inbodyDateTag" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#18223d] border border-[#2b3c66] text-slate-300">
-            2026-12-20
+            오늘
           </span>
         </div>
 
@@ -646,7 +645,7 @@
   </main>
 
   <!-- 하단 4탭 고정 내비게이션 -->
-  <nav class="fixed left-0 right-0 z-30 bg-[#0b1122]/95 backdrop-blur-md border-t border-[#26355b]" style="bottom: calc(52px + env(safe-area-inset-bottom, 0px));">
+  <nav style="bottom: calc(52px + env(safe-area-inset-bottom, 0px));" class="fixed left-0 right-0 z-30 bg-[#0b1122]/95 backdrop-blur-md border-t border-[#26355b]">
     <div class="max-w-2xl mx-auto grid grid-cols-4">
       <button
         type="button"
@@ -698,7 +697,6 @@
 
       const CARDIO_PRESETS = ["런닝머신", "인클라인 걷기", "실내 자전거", "천국의 계단", "직접 입력"];
 
-      // 안전한 DOM 조회 헬퍼 (null 오류 방지)
       const $ = (id) => document.getElementById(id);
       const on = (el, event, handler) => {
         if (el && typeof el.addEventListener === "function") {
@@ -716,7 +714,6 @@
         }[ch]));
       }
 
-      // 기존 v1/v2 분할명 정규화
       function normalizeSplitName(rawSplit) {
         if (!rawSplit) return "가슴 / 삼두";
         const s = String(rawSplit).replace(/\s+/g, "");
@@ -792,12 +789,11 @@
       }
 
       let state = loadState();
-      // 마이그레이션 직후 v2 키에 최신 구조 반영
       saveState();
 
       let activeTab = "record";
-      let selectedSplit = null; // null이면 부위 카드 선택 화면 표시
-      let inputMode = "strength"; // "strength" | "cardio"
+      let selectedSplit = null;
+      let inputMode = "strength";
       let selectedCardioPreset = "런닝머신";
       let pendingInbodyPhotoDataUrl = null;
       let toastTimer = null;
@@ -819,14 +815,20 @@
         if (banner) banner.classList.add("hidden");
       });
 
-      // 날짜 기본값: 2026-12-20
+      // 날짜 기본값: 현재 기기의 오늘 날짜(YYYY-MM-DD) 자동 반영
+      function getLocalTodayStr() {
+        const now = new Date();
+        const offsetMs = now.getTimezoneOffset() * 60000;
+        return new Date(now.getTime() - offsetMs).toISOString().slice(0, 10);
+      }
+
       const dateInput = $("dateInput");
       if (dateInput && !dateInput.value) {
-        dateInput.value = "2026-12-20";
+        dateInput.value = getLocalTodayStr();
       }
 
       function getCurrentDate() {
-        return dateInput && dateInput.value ? dateInput.value : "2026-12-20";
+        return dateInput && dateInput.value ? dateInput.value : getLocalTodayStr();
       }
 
       on(dateInput, "change", () => {
@@ -967,7 +969,6 @@
         renderSplitOverviewAndBar();
       }
 
-      // 상단 바 부위 버튼 이벤트
       document.querySelectorAll(".bar-split-btn").forEach((btn) => {
         on(btn, "click", () => {
           const sp = btn.getAttribute("data-bar-split");
@@ -975,12 +976,10 @@
         });
       });
 
-      // 상단 바 '+ 유산소 추가' 버튼 이벤트
       on($("barCardioBtn"), "click", () => {
         openSplitPanel(selectedSplit, "cardio");
       });
 
-      // 부위 목록으로 돌아가기
       on($("backToSplitOverviewBtn"), "click", () => {
         selectedSplit = null;
         inputMode = "strength";
@@ -991,7 +990,6 @@
         renderSplitOverviewAndBar();
       });
 
-      // 내부 모드 전환 탭 이벤트
       on($("innerStrengthTabBtn"), "click", () => {
         if (!selectedSplit) selectedSplit = "가슴 / 삼두";
         switchInputMode("strength");
@@ -1001,7 +999,6 @@
         switchInputMode("cardio");
       });
 
-      // 웨이트 프리셋 칩 렌더링
       function renderStrengthPresets() {
         const wrap = $("strengthPresetChips");
         const nameInput = $("strengthNameInput");
@@ -1033,7 +1030,6 @@
         });
       }
 
-      // 유산소 프리셋 칩 렌더링
       function renderCardioPresets() {
         const wrap = $("cardioPresetChips");
         const nameInput = $("cardioNameInput");
@@ -1074,7 +1070,6 @@
         });
       }
 
-      // 증감 스텝 버튼 (+/-)
       document.querySelectorAll(".step-adjust-btn").forEach((btn) => {
         on(btn, "click", () => {
           const targetId = btn.getAttribute("data-step-target");
@@ -1087,7 +1082,6 @@
         });
       });
 
-      // 웨이트 기록 저장
       on($("saveStrengthBtn"), "click", () => {
         const split = selectedSplit || "가슴 / 삼두";
         const nameEl = $("strengthNameInput");
@@ -1114,7 +1108,6 @@
         showToast(`[${split.split("/")[0].trim()}] ${exercise} ${weight}kg × ${reps}회 × ${sets}세트 저장 완료!`);
       });
 
-      // 유산소 기록 저장
       on($("saveCardioBtn"), "click", () => {
         const nameEl = $("cardioNameInput");
         const exercise = nameEl ? nameEl.value.trim() : "";
@@ -1155,7 +1148,6 @@
         return parts.join(" · ");
       }
 
-      // 오늘의 완료된 운동 렌더링
       function renderTodayCompletedList() {
         const date = getCurrentDate();
         const listEl = $("todayCompletedList");
@@ -1182,7 +1174,6 @@
 
         listEl.innerHTML = "";
 
-        // 웨이트 항목
         todayStrength.forEach((item) => {
           const shortSplit = (item.split || "").split("/")[0].trim();
           const row = document.createElement("div");
@@ -1205,7 +1196,6 @@
           listEl.appendChild(row);
         });
 
-        // 유산소 항목: [유산소] 종목 · 시간 · 거리 · 속도
         todayCardio.forEach((item) => {
           const row = document.createElement("div");
           row.className = "inner-surface rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2";
@@ -1322,7 +1312,6 @@
           (c) => splitFilter === "ALL" || isCardioOnly || c.split === splitFilter
         );
 
-        // 드롭다운 옵션 동기화
         if (historyExerciseSelect) {
           const prevSelected = historyExerciseSelect.value;
           const strengthNames = [...new Set(matchingStrength.map((l) => l.exercise))];
@@ -1355,7 +1344,6 @@
 
         const selectedKey = historyExerciseSelect ? historyExerciseSelect.value : "";
 
-        // 차트 렌더링
         if (selectedKey.startsWith("S:")) {
           const exName = selectedKey.slice(2);
           renderProgressionSvg(exName, matchingStrength.filter((l) => l.exercise === exName), false);
@@ -1450,7 +1438,7 @@
       }
 
       // =========================================================
-      // 3. 인바디 & Gemini OCR (v1beta/interactions + generateContent 폴백)
+      // 3. 인바디 & Gemini OCR
       // =========================================================
       const inbodyPhotoInput = $("inbodyPhotoInput");
       const inbodyOcrStatus = $("inbodyOcrStatus");
@@ -1499,7 +1487,6 @@
         if (inbodyOcrStatus) inbodyOcrStatus.textContent = "";
       });
 
-      // 재귀적으로 응답 내 텍스트 및 JSON 객체 수집
       function collectOcrFragments(payload) {
         const textChunks = [];
         const objectCandidates = [];
@@ -1701,7 +1688,6 @@
 
           const firstErrMsg = !res.ok ? `interactions ${res.status}: ${data?.error?.message || "오류"}` : "";
 
-          // 400/404이거나 0/4 추출 시 generateContent로 자동 폴백
           if ((!res.ok && (res.status === 400 || res.status === 404)) || filledCount === 0) {
             const fb = await requestGenerateContentOcr(apiKey, dataUrlMatch[1], dataUrlMatch[2], prompt);
             if (fb.res.ok) {
@@ -1762,7 +1748,6 @@
         }
       });
 
-      // 인바디 기록 저장
       on($("saveInbodyRecordBtn"), "click", () => {
         const w = Number($("inbodyWeightInput")?.value);
         const m = Number($("inbodyMuscleInput")?.value);
@@ -1946,7 +1931,6 @@
         if ($("geminiKeyStatusText")) $("geminiKeyStatusText").textContent = "API 키가 삭제되었습니다.";
       });
 
-      // JSON 백업 내보내기
       on($("exportJsonBackupBtn"), "click", () => {
         try {
           const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
@@ -1964,7 +1948,6 @@
         }
       });
 
-      // JSON 백업 복원
       const importFileInput = $("importJsonFileInput");
       on($("importJsonBackupBtn"), "click", () => {
         if (importFileInput) importFileInput.click();
